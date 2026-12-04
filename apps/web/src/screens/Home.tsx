@@ -1,0 +1,89 @@
+import { GAME_NAME } from '@dono-da-rua/game-core';
+import { useState } from 'react';
+import { PlayerCard } from '../components/PlayerCard';
+import { normalizeRoomCode, ROOM_CODE_LENGTH } from '../net/room-code';
+import type { Profile } from '../profile/types';
+
+interface HomeProps {
+  profile: Profile;
+  initialCode: string;
+  savedRoomCode: string | null;
+  notice: string | null;
+  onEditProfile: () => void;
+  onCreate: () => void;
+  onResume: () => void;
+  onJoin: (code: string) => void;
+}
+
+export function Home({ profile, initialCode, savedRoomCode, notice, onEditProfile, onCreate, onResume, onJoin }: HomeProps) {
+  const [code, setCode] = useState(initialCode);
+  const normalized = normalizeRoomCode(code);
+
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-8 px-5 py-10">
+      <header className="text-center">
+        <h1 className="text-5xl font-black tracking-tight text-amber-400">{GAME_NAME}</h1>
+        <p className="mt-2 text-stone-300">Compre a cidade, cobre o aluguel e junte Dólas.</p>
+      </header>
+
+      {notice && <p className="rounded-xl bg-red-950 p-3 text-center text-sm text-red-200">{notice}</p>}
+
+      <section className="flex flex-col gap-3 rounded-2xl bg-stone-800 p-4">
+        <PlayerCard profile={profile} />
+        <button type="button" onClick={onEditProfile} className="min-h-11 rounded-xl bg-stone-700 font-semibold">
+          ✏️ Editar perfil
+        </button>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <button
+          type="button"
+          onClick={onCreate}
+          className="min-h-14 rounded-xl bg-amber-400 text-lg font-bold text-stone-900 active:scale-[0.98]"
+        >
+          Criar sala
+        </button>
+        {savedRoomCode && (
+          <button
+            type="button"
+            onClick={onResume}
+            className="min-h-12 rounded-xl border-2 border-amber-400 font-bold text-amber-300"
+          >
+            Continuar a sala {savedRoomCode}
+          </button>
+        )}
+      </section>
+
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (normalized) onJoin(normalized);
+        }}
+      >
+        <label htmlFor="room-code" className="text-sm font-bold tracking-wide text-stone-300 uppercase">
+          Entrar numa sala
+        </label>
+        <div className="flex gap-2">
+          <input
+            id="room-code"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            placeholder="CÓDIGO"
+            maxLength={ROOM_CODE_LENGTH + 2}
+            autoCapitalize="characters"
+            autoComplete="off"
+            className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-stone-600 bg-stone-800 px-4 text-center font-mono text-xl tracking-[0.3em] outline-none focus:border-amber-400"
+          />
+          <button
+            type="submit"
+            disabled={!normalized}
+            className="min-h-12 rounded-xl border-2 border-stone-500 px-5 font-bold disabled:opacity-40"
+          >
+            Entrar
+          </button>
+        </div>
+      </form>
+    </main>
+  );
+}

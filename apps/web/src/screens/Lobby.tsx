@@ -1,0 +1,82 @@
+import { MIN_PLAYERS } from '@dono-da-rua/game-core';
+import { useState } from 'react';
+import { HostStatus } from '../components/HostStatus';
+import { PlayerCard } from '../components/PlayerCard';
+import { RoomSettings } from '../components/RoomSettings';
+import { inviteLink } from '../net/room-code';
+import type { HostControls, SessionView } from '../net/session';
+
+interface LobbyProps {
+  view: SessionView;
+  host: HostControls | null;
+}
+
+export function Lobby({ view, host }: LobbyProps) {
+  const [copied, setCopied] = useState(false);
+  const lobby = view.lobby;
+  if (!lobby) return <p className="p-6 text-center text-stone-300">Entrando na sala...</p>;
+
+  const link = inviteLink(view.code, window.location.href);
+  const canShare = typeof navigator.share === 'function';
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2_000);
+    } catch {
+      window.prompt('Copie o link da sala:', link);
+    }
+  };
+  const share = () => {
+    void navigator.share({ title: 'Dono da Rua', text: `Entra na minha sala do Dono da Rua! Código ${view.code}`, url: link }).catch(() => undefined);
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <section className="flex flex-col items-center gap-3 rounded-2xl bg-stone-800 p-4">
+        <span className="text-xs font-bold tracking-wide text-stone-400 uppercase">Código da sala</span>
+        <span className="font-mono text-4xl font-black tracking-[0.25em] text-amber-400">{view.code}</span>
+        <div className="flex w-full gap-2">
+          <button type="button" onClick={() => void copy()} className="min-h-11 flex-1 rounded-xl bg-stone-700 font-semibold">
+            {copied ? '✅ Copiado' : '🔗 Copiar link'}
+          </button>
+          {canShare && (
+            <button type="button" onClick={share} className="min-h-11 flex-1 rounded-xl bg-stone-700 font-semibold">
+              📤 Compartilhar
+            </button>
+          )}
+        </div>
+      </section>
+
+      {host && <HostStatus />}
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-sm font-bold tracking-wide text-stone-300 uppercase">
+          Jogadores ({lobby.players.length}/6)
+        </h2>
+        <ul className="flex flex-col gap-2">
+          {lobby.players.map((player) => (
+            <li key={player.id} className="rounded-2xl bg-stone-800 p-3">
+              <PlayerCard profile={player.profile} online={player.online} isHost={player.isHost} isMe={player.id === view.myId} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <RoomSettings config={lobby.config} canEdit={host !== null} onChange={(overrides) => host?.updateConfig(overrides)} />
+
+      {host ? (
+        <button
+          type="button"
+          disabled={lobby.players.length < MIN_PLAYERS}
+          onClick={() => host.startGame()}
+          className="min-h-14 rounded-xl bg-amber-400 text-lg font-bold text-stone-900 disabled:opacity-40"
+        >
+          {lobby.players.length < MIN_PLAYERS ? 'Aguardando mais jogadores...' : 'Começar a partida'}
+        </button>
+      ) : (
+        <p className="rounded-xl bg-stone-800 p-3 text-center text-stone-300">Aguardando o anfitrião começar a partida...</p>
+      )}
+    </div>
+  );
+}

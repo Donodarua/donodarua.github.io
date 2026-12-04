@@ -1,3 +1,10 @@
+import '@fontsource/baloo-2/400.css';
+import '@fontsource/baloo-2/700.css';
+import '@fontsource/bungee';
+import '@fontsource/pacifico';
+import '@fontsource/permanent-marker';
+import '@fontsource/press-start-2p';
+import '@fontsource/righteous';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';

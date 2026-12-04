@@ -1,32 +1,104 @@
-import { CURRENCY_NAME_PLURAL, GAME_NAME } from '@dono-da-rua/game-core';
+import { useMemo, useState } from 'react';
+import { GuestSession } from './net/guest-session';
+import { HostSession } from './net/host-session';
+import { PeerTransport } from './net/peer-transport';
+import { normalizeRoomCode } from './net/room-code';
+import type { Session } from './net/session';
+import { browserStore, loadHostRoom } from './net/storage';
+import { emptyProfile, loadProfile, saveProfile } from './profile/storage';
+import type { Profile } from './profile/types';
+import { Home } from './screens/Home';
+import { ProfileScreen } from './screens/Profile';
+import { Room } from './screens/Room';
+
+interface ActiveRoom {
+  session: Session;
+  host: HostSession | null;
+}
+
+function codeFromUrl(): string {
+  const raw = new URLSearchParams(window.location.search).get('sala') ?? '';
+  return normalizeRoomCode(raw) ?? '';
+}
+
+function setUrlCode(code: string | null): void {
+  const url = new URL(window.location.href);
+  if (code) url.searchParams.set('sala', code);
+  else url.searchParams.delete('sala');
+  window.history.replaceState(null, '', url);
+}
 
 export function App() {
-  return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-10 bg-stone-900 px-6 py-12 text-stone-100">
-      <header className="text-center">
-        <h1 className="text-5xl font-black tracking-tight text-amber-400 sm:text-6xl">{GAME_NAME}</h1>
-        <p className="mt-3 text-base text-stone-300 sm:text-lg">
-          Compre a cidade, cobre o aluguel e junte {CURRENCY_NAME_PLURAL}.
-        </p>
-      </header>
+  const [profile, setProfile] = useState<Profile | null>(() => loadProfile());
+  const [editing, setEditing] = useState(false);
+  const [room, setRoom] = useState<ActiveRoom | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const initialCode = useMemo(codeFromUrl, []);
+  const savedRoom = room ? null : loadHostRoom(browserStore);
 
-      <div className="flex w-full max-w-xs flex-col gap-3">
-        <button
-          type="button"
-          disabled
-          className="min-h-12 rounded-xl bg-amber-400 px-6 text-lg font-bold text-stone-900 disabled:opacity-50"
-        >
-          Criar sala
-        </button>
-        <button
-          type="button"
-          disabled
-          className="min-h-12 rounded-xl border-2 border-stone-500 px-6 text-lg font-bold disabled:opacity-50"
-        >
-          Entrar na sala
-        </button>
-        <p className="text-center text-sm text-stone-400">Em breve</p>
-      </div>
-    </main>
+  if (!profile || editing) {
+    return (
+      <ProfileScreen
+        initial={profile ?? emptyProfile()}
+        onCancel={profile ? () => setEditing(false) : undefined}
+        onSave={(next) => {
+          saveProfile(next);
+          setProfile(next);
+          setEditing(false);
+          room?.session.updateProfile(next);
+        }}
+      />
+    );
+  }
+
+  const openHost = (resume: boolean) => {
+    const saved = resume ? loadHostRoom(browserStore) : null;
+    const host = new HostSession({
+      transport: new PeerTransport(),
+      store: browserStore,
+      profile,
+      ...(saved ? { resume: saved } : {}),
+    });
+    const unsubscribe = host.subscribe(() => {
+      const { code, status } = host.getView();
+      if (status === 'open' && code) {
+        setUrlCode(code);
+        unsubscribe();
+      }
+    });
+    void host.start();
+    setNotice(null);
+    setRoom({ session: host, host });
+  };
+
+  const join = (code: string) => {
+    const guest = new GuestSession({ transport: new PeerTransport(), store: browserStore, profile, code });
+    void guest.start();
+    setUrlCode(code);
+    setNotice(null);
+    setRoom({ session: guest, host: null });
+  };
+
+  const leave = () => {
+    room?.session.leave();
+    setUrlCode(null);
+    setRoom(null);
+  };
+
+  if (room) {
+    return <Room session={room.session} host={room.host} onLeave={leave} onEditProfile={() => setEditing(true)} />;
+  }
+
+  return (
+    <Home
+      profile={profile}
+      initialCode={initialCode}
+      savedRoomCode={savedRoom?.code ?? null}
+      notice={notice}
+      onEditProfile={() => setEditing(true)}
+      onCreate={() => openHost(false)}
+      onResume={() => openHost(true)}
+      onJoin={join}
+    />
   );
 }
