@@ -15,14 +15,27 @@
 
 ### Decisões
 - Nome **Dono da Rua**, moeda **Dóla** (D$). Tema: cidade grande e bem-humorada; as estações são linhas de metrô.
-- Valores clássicos divididos por 100: início 25.000; Largada 2.000; prisão 500; imposto 2.000.
+- Valores clássicos divididos por 100: Largada 2.000; prisão 500; imposto 2.000. O dinheiro inicial mudou na sessão 2 (ver abaixo).
 - Leilão ao recusar a compra; construções ilimitadas; hipoteca de 50% + 10% de juros; Parada Livre sem efeito; negociação só no próprio turno.
 - Hora Extra: proposta a qualquer momento, só começa com aceite unânime dos jogadores vivos (bots sempre aceitam). Prejuízos em dobro por 10 rodadas; depois disso vence o maior patrimônio. Tudo configurável no menu da sala.
 - Chat de texto e de voz (PeerJS, malha de áudio, sem TURN), na Fase 3.
 - Deploy no GitHub Pages: o build usa `BASE_PATH=/dono-da-rua/`. O repositório ainda não foi criado no GitHub.
 - TypeScript 7 (compilador nativo). O `game-core` exporta o código-fonte direto, sem build próprio.
 
-### Próximo passo (Fase 2)
-1. Gerar a lista das 40 casas do Dono da Rua (nomes, preços, aluguéis, grupos), na escala de valores acima, para revisão.
-2. Gerar 16 cartas de Sorte e 16 de Revés, originais, para revisão.
-3. Só depois da aprovação: tipos do estado, dados com semente e `applyAction`, com testes por regra.
+## Sessão 2 — 2026-12-03 — Fase 2: conteúdo do tabuleiro aprovado
+
+### O que foi feito
+- Anexo A do `REGRAS.md`: as 40 casas, com 22 propriedades em 8 grupos, 4 estações de metrô, 2 companhias e 2 impostos.
+- Anexo B: 16 cartas de Sorte e 16 de Revés, com texto e efeito.
+- Seção 16 do `REGRAS.md`: ideias para modos de jogo futuros.
+
+### Decisões
+- Casas, nomes e cartas aprovados como estão.
+- Impostos: o Imposto de Renda custa 2.000 e a Taxa de Luxo, 1.000.
+- Dinheiro inicial: 15.000 por padrão, ajustável pelo anfitrião na criação da sala.
+- Ideia para depois: no jogo físico do grupo, há 6 companhias (aluguel pelos dados) e não há estações. Isso pode virar um modo de jogo separado. Por isso, o tabuleiro e as regras de aluguel devem vir de dados configuráveis no `game-core`.
+
+### Próximo passo (Fase 2, código)
+1. No `game-core`, definir os tipos do estado e da configuração da sala (dinheiro inicial, regras da casa, Hora Extra).
+2. Transformar os anexos A e B em dados (tabuleiro e baralhos), sem fixar nada no código das regras.
+3. Criar dados com semente e `applyAction`, com testes para cada regra.
