@@ -1,0 +1,335 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BOT_LEVELS,
+  botValueOf,
+  decideBotAction,
+  pendingVoters,
+  tradeKey,
+  waitingFor,
+  type BotLevel,
+} from './bot';
+import { createConfig } from './config';
+import { applyAction } from './engine';
+import { getPhase } from './helpers';
+import { createGame } from './setup';
+import { act, give, newGame, place, player, prop, setCash } from './test-utils';
+import type { Action, ActionBody, GameState } from './types';
+
+const BECO = 1; // marrom, 600
+const VIELA = 3; // marrom, 600
+const VARAL = 6; // azul-claro, 1.000
+const FOFOCA = 8; // azul-claro, 1.000
+const TROPECO = 9; // azul-claro, 1.200
+const METRO_NORTE = 5;
+const DIAMANTE = 37; // azul-escuro, 3.500
+const MAGNATAS = 39; // azul-escuro, 4.000
+
+const decide = (state: GameState, id: string, level: BotLevel = 'medium', extra = {}) =>
+  decideBotAction(state, id, { level, ...extra });
+
+/** Ana lands on Rua do Varal (unowned, 1.000). */
+function landOnVaral(state = newGame()): GameState {
+  return act(state, 'ana', { type: 'roll' }, [[2, 4]]).state;
+}
+
+describe('waitingFor', () => {
+  it('is the current player at the start of a turn', () => {
+    expect(waitingFor(newGame())).toEqual(['ana']);
+  });
+
+  it('is the bidder whose turn it is, then the seller once bidding ends', () => {
+    let state = give(newGame(), 'ana', [VARAL]);
+    state = act(state, 'ana', { type: 'startAuction', space: VARAL, minBid: 100 }).state;
+    expect(waitingFor(state)).toEqual(['beto']);
+    state = act(state, 'beto', { type: 'bid', amount: 200 }).state;
+    state = act(state, 'caio', { type: 'passBid' }).state;
+    expect(waitingFor(state)).toEqual(['ana']);
+  });
+
+  it('is the target of a trade', () => {
+    let state = give(newGame(), 'ana', [VARAL]);
+    state = act(state, 'ana', {
+      type: 'proposeTrade',
+      to: 'caio',
+      give: { money: 0, properties: [VARAL], jailFreeCards: 0 },
+      receive: { money: 500, properties: [], jailFreeCards: 0 },
+    }).state;
+    expect(waitingFor(state)).toEqual(['caio']);
+  });
+
+  it('lists the people still to vote on Hora Extra', () => {
+    const state = act(newGame(), 'beto', { type: 'proposeOvertime' }).state;
+    expect(pendingVoters(state)).toEqual(['ana', 'caio']);
+  });
+});
+
+describe('every decision is a valid action', () => {
+  it('returns null when the game is not waiting for that bot', () => {
+    expect(decide(newGame(), 'beto')).toBeNull();
+  });
+
+  it('rolls at the start of the turn', () => {
+    expect(decide(newGame(), 'ana')).toEqual({ type: 'roll' });
+  });
+
+  it('ends the turn when there is nothing else to do', () => {
+    const state = act(newGame(), 'ana', { type: 'roll' }, [[1, 3]]).state; // Imposto de Renda
+    expect(decide(state, 'ana')).toEqual({ type: 'endTurn' });
+  });
+
+  it('votes yes on Hora Extra, even as a stand-in for a person', () => {
+    const state = act(newGame(), 'beto', { type: 'proposeOvertime' }).state;
+    expect(decide(state, 'caio')).toEqual({ type: 'voteOvertime', accept: true });
+  });
+});
+
+describe('buying', () => {
+  it('easy bots buy whatever they can afford', () => {
+    const state = setCash(landOnVaral(), 'ana', 1_000);
+    expect(decide(state, 'ana', 'easy')).toEqual({ type: 'buy' });
+  });
+
+  it('medium bots keep a cash reserve', () => {
+    const state = landOnVaral(setCash(newGame(), 'ana', 1_800));
+    expect(decide(state, 'ana', 'medium')).toEqual({ type: 'declineBuy' });
+    expect(decide(landOnVaral(), 'ana', 'medium')).toEqual({ type: 'buy' });
+  });
+
+  it('medium bots break the reserve to complete a color group', () => {
+    let state = give(setCash(newGame(), 'ana', 1_800), 'ana', [FOFOCA, TROPECO]);
+    state = landOnVaral(state);
+    expect(decide(state, 'ana', 'medium')).toEqual({ type: 'buy' });
+  });
+
+  it('hard bots buy to block an opponent from completing a group', () => {
+    let state = give(setCash(newGame(), 'ana', 1_500), 'beto', [FOFOCA, TROPECO]);
+    state = landOnVaral(state);
+    expect(decide(state, 'ana', 'medium')).toEqual({ type: 'declineBuy' });
+    expect(decide(state, 'ana', 'hard')).toEqual({ type: 'buy' });
+  });
+
+  it('declines when it cannot pay', () => {
+    const state = landOnVaral(setCash(newGame(), 'ana', 900));
+    expect(decide(state, 'ana', 'easy')).toEqual({ type: 'declineBuy' });
+  });
+});
+
+describe('building and mortgages', () => {
+  it('builds evenly on a complete group', () => {
+    let state = give(newGame(), 'ana', [VARAL, FOFOCA, TROPECO]);
+    state = act(state, 'ana', { type: 'roll' }, [[1, 3]]).state; // tax, cash 13.000
+    const first = decide(state, 'ana');
+    expect(first?.type).toBe('build');
+    state = act(state, 'ana', first as ActionBody).state;
+    const second = decide(state, 'ana') as { type: string; space: number };
+    expect(second.type).toBe('build');
+    expect(prop(state, second.space).level).toBe(0);
+  });
+
+  it('does not build below the reserve', () => {
+    let state = give(newGame(), 'ana', [VARAL, FOFOCA, TROPECO]);
+    state = act(state, 'ana', { type: 'roll' }, [[1, 3]]).state;
+    state = setCash(state, 'ana', 1_600);
+    expect(decide(state, 'ana', 'medium')).toEqual({ type: 'endTurn' });
+  });
+
+  it('pays off a mortgage when cash is plenty', () => {
+    let state = give(newGame(), 'ana', [DIAMANTE]);
+    prop(state, DIAMANTE).mortgaged = true;
+    state = act(state, 'ana', { type: 'roll' }, [[1, 3]]).state;
+    expect(decide(state, 'ana', 'medium')).toEqual({ type: 'unmortgage', space: DIAMANTE });
+  });
+});
+
+describe('jail', () => {
+  function jailed(cash: number): GameState {
+    const state = setCash(newGame(), 'ana', cash);
+    player(state, 'ana').inJail = true;
+    player(state, 'ana').position = 10;
+    return state;
+  }
+
+  it('uses a free card first', () => {
+    const state = jailed(10_000);
+    player(state, 'ana').jailFreeCards = ['luck-13'];
+    expect(decide(state, 'ana')).toEqual({ type: 'useJailCard' });
+  });
+
+  it('pays the fine when it can keep its reserve, otherwise tries the dice', () => {
+    expect(decide(jailed(10_000), 'ana')).toEqual({ type: 'payJailFine' });
+    expect(decide(jailed(1_000), 'ana')).toEqual({ type: 'roll' });
+  });
+
+  it('hard bots stay in jail late in the game', () => {
+    const state = jailed(10_000);
+    state.properties.forEach((p) => {
+      if (p) p.owner = 'beto';
+    });
+    expect(decide(state, 'ana', 'hard')).toEqual({ type: 'roll' });
+  });
+});
+
+describe('debts', () => {
+  function inDebt(cash: number, owned: number[]): GameState {
+    let state = give(newGame(), 'beto', [VARAL, FOFOCA, TROPECO], 5); // hotels: rent 5.500
+    state = give(state, 'ana', owned);
+    state = setCash(state, 'ana', cash);
+    return act(state, 'ana', { type: 'roll' }, [[2, 4]]).state;
+  }
+
+  it('mortgages the least useful property first and then pays', () => {
+    let state = inDebt(5_300, [BECO, DIAMANTE]);
+    expect(getPhase(state)).toBe('debt');
+    expect(decide(state, 'ana')).toEqual({ type: 'mortgage', space: BECO });
+    state = act(state, 'ana', { type: 'mortgage', space: BECO }).state;
+    expect(decide(state, 'ana')).toEqual({ type: 'payDebt' });
+  });
+
+  it('sells to the bank when mortgaging would not be enough', () => {
+    const state = inDebt(1_000, [MAGNATAS, BECO]);
+    // Mortgaging both gives 2.300: not enough for 5.500. Selling gives full price.
+    expect(decide(state, 'ana')).toEqual({ type: 'sellToBank', space: BECO });
+  });
+
+  it('declares bankruptcy only when nothing can cover the debt', () => {
+    const state = inDebt(100, [BECO]);
+    expect(decide(state, 'ana')).toEqual({ type: 'declareBankruptcy' });
+  });
+
+  it('a bot that does not owe waits', () => {
+    expect(decide(inDebt(100, []), 'caio')).toBeNull();
+  });
+});
+
+describe('auctions', () => {
+  function auctionOf(space: number, minBid: number): GameState {
+    let state = give(newGame(), 'ana', [space]);
+    state = act(state, 'ana', { type: 'startAuction', space, minBid }).state;
+    return state;
+  }
+
+  it('bids the minimum first, then raises', () => {
+    let state = auctionOf(VARAL, 300);
+    expect(decide(state, 'beto')).toEqual({ type: 'bid', amount: 300 });
+    state = act(state, 'beto', { type: 'bid', amount: 300 }).state;
+    expect(decide(state, 'caio')).toEqual({ type: 'bid', amount: 350 }) // steps of 5% of the price;
+  });
+
+  it('drops out above what the property is worth to it', () => {
+    let state = auctionOf(VARAL, 300);
+    state = act(state, 'beto', { type: 'bid', amount: 5_000 }).state;
+    expect(decide(state, 'caio', 'medium')).toEqual({ type: 'passBid' });
+  });
+
+  it('values a property that completes its group much higher', () => {
+    const state = give(newGame(), 'beto', [FOFOCA, TROPECO]);
+    expect(botValueOf(state, 'beto', VARAL)).toBeGreaterThan(botValueOf(state, 'caio', VARAL) * 2);
+  });
+
+  it('a stand-in seller accepts the best bid', () => {
+    let state = auctionOf(VARAL, 300);
+    state = act(state, 'beto', { type: 'bid', amount: 400 }).state;
+    state = act(state, 'caio', { type: 'passBid' }).state;
+    expect(decide(state, 'ana')).toEqual({ type: 'decideAuction', accept: true });
+  });
+});
+
+describe('trades', () => {
+  function offerToCaio(give: number[], receive: number[], money: number, ask = 0): GameState {
+    let state = newGame();
+    state = act(state, 'ana', {
+      type: 'proposeTrade',
+      to: 'caio',
+      give: { money, properties: give, jailFreeCards: 0 },
+      receive: { money: ask, properties: receive, jailFreeCards: 0 },
+    }).state;
+    return state;
+  }
+
+  it('easy bots never trade', () => {
+    const state = offerToCaio([], [], 1_000);
+    expect(decide(state, 'caio', 'easy')).toEqual({ type: 'rejectTrade' });
+  });
+
+  it('medium bots accept a clearly good deal and refuse a bad one', () => {
+    let state = give(newGame(), 'caio', [BECO]);
+    state = act(state, 'ana', {
+      type: 'proposeTrade',
+      to: 'caio',
+      give: { money: 1_500, properties: [], jailFreeCards: 0 },
+      receive: { money: 0, properties: [BECO], jailFreeCards: 0 },
+    }).state;
+    expect(decide(state, 'caio', 'medium')).toEqual({ type: 'acceptTrade' });
+
+    let cheap = give(newGame(), 'caio', [BECO]);
+    cheap = act(cheap, 'ana', {
+      type: 'proposeTrade',
+      to: 'caio',
+      give: { money: 500, properties: [], jailFreeCards: 0 },
+      receive: { money: 0, properties: [BECO], jailFreeCards: 0 },
+    }).state;
+    expect(decide(cheap, 'caio', 'medium')).toEqual({ type: 'rejectTrade' });
+  });
+
+  it('refuses to hand an opponent a complete group for a little money', () => {
+    let state = give(newGame(), 'ana', [VARAL, FOFOCA]);
+    state = give(state, 'caio', [TROPECO]);
+    state = act(state, 'ana', {
+      type: 'proposeTrade',
+      to: 'caio',
+      give: { money: 2_000, properties: [], jailFreeCards: 0 },
+      receive: { money: 0, properties: [TROPECO], jailFreeCards: 0 },
+    }).state;
+    expect(decide(state, 'caio', 'medium')).toEqual({ type: 'rejectTrade' });
+  });
+
+  it('hard bots offer money for the one property missing from a group, once', () => {
+    let state = give(newGame(), 'ana', [VARAL, FOFOCA]);
+    state = give(state, 'beto', [TROPECO]);
+    state = place(state, 'ana', 0);
+    const offer = decide(state, 'ana', 'hard');
+    expect(offer).toMatchObject({ type: 'proposeTrade', to: 'beto', receive: { properties: [TROPECO] } });
+    expect(decide(state, 'ana', 'medium')).toEqual({ type: 'roll' });
+    expect(decide(state, 'ana', 'hard', { mayProposeTrade: false })).toEqual({ type: 'roll' });
+    expect(decide(state, 'ana', 'hard', { skipTrades: [tradeKey('beto', TROPECO)] })).toEqual({ type: 'roll' });
+  });
+
+  it('a bot that proposed waits for the answer', () => {
+    const state = offerToCaio([], [], 100);
+    expect(decide(state, 'ana', 'hard')).toBeNull();
+  });
+});
+
+describe('bot-only games', () => {
+  /** Plays a whole game with bots only; every action must be accepted by the engine. */
+  function playOut(seed: number, levels: BotLevel[], maxActions = 6_000) {
+    let state = createGame({
+      players: levels.map((level, i) => ({ id: `${level}-${i}`, name: `Bot ${i}`, isBot: true })),
+      seed,
+      config: createConfig({ houseRules: { shortModeRounds: 80 } }),
+    });
+    const levelOf = new Map(state.players.map((p, i) => [p.id, levels[i] as BotLevel]));
+    let proposedIn = '';
+    let actions = 0;
+    while (state.status === 'playing' && actions < maxActions) {
+      const id = waitingFor(state)[0] ?? pendingVoters(state)[0];
+      if (!id) throw new Error('Nobody to act');
+      const turnKey = `${state.round}:${state.currentPlayer}`;
+      const body = decideBotAction(state, id, { level: levelOf.get(id) as BotLevel, mayProposeTrade: proposedIn !== turnKey });
+      if (!body) throw new Error(`Bot ${id} had no action in phase ${getPhase(state)}`);
+      if (body.type === 'proposeTrade') proposedIn = turnKey;
+      const result = applyAction(state, { ...body, playerId: id } as Action);
+      if (!result.ok) throw new Error(`${body.type}: ${result.error.message}`);
+      state = result.state;
+      actions += 1;
+    }
+    return { state, actions };
+  }
+
+  it.each([1, 2, 3, 4, 5, 6])('seed %i: finishes without a stuck or invalid move', (seed) => {
+    const levels = [...BOT_LEVELS, ...BOT_LEVELS].slice(0, 2 + (seed % 4));
+    const { state } = playOut(seed, levels);
+    expect(state.status).toBe('finished');
+    expect(state.winners.length).toBeGreaterThan(0);
+  });
+});

@@ -44,3 +44,16 @@ export {
   type GameTally,
   type ObserveResult,
 } from './career';
+export {
+  BOT_LEVELS,
+  botReserve,
+  botValueOf,
+  decideBotAction,
+  pendingVoters,
+  positionValue,
+  tradeGain,
+  tradeKey,
+  waitingFor,
+  type BotLevel,
+  type BotOptions,
+} from './bot';
