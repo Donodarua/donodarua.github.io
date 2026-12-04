@@ -12,6 +12,13 @@
   },
   "dependencies": {
     "@dono-da-rua/game-core": "workspace:*",
+    "@fontsource/baloo-2": "^5.3.0",
+    "@fontsource/bungee": "^5.3.0",
+    "@fontsource/pacifico": "^5.3.0",
+    "@fontsource/permanent-marker": "^5.3.0",
+    "@fontsource/press-start-2p": "^5.3.0",
+    "@fontsource/righteous": "^5.3.0",
+    "peerjs": "^1.5.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
