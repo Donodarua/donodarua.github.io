@@ -133,6 +133,11 @@ export class GuestSession extends ViewStore<SessionView> implements Session {
         this.update({ status: 'open', myId: message.playerId, notice: null });
         return;
       case 'lobby':
+        // The host closed a finished game: back to the waiting room.
+        if (!message.lobby.started && this.getView().game) {
+          this.update({ lobby: message.lobby, game: null, log: [] });
+          return;
+        }
         this.update({ lobby: message.lobby });
         return;
       case 'state':

@@ -42,6 +42,7 @@ export interface Session {
 export interface HostControls {
   updateConfig(overrides: ConfigOverrides): void;
   startGame(): void;
+  backToLobby(): void;
 }
 
 /** Tiny store compatible with React's useSyncExternalStore. */

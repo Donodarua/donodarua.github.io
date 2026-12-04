@@ -1,5 +1,5 @@
 // Portuguese text for game events and phases.
-import type { GameEvent, GameState, Phase } from '@dono-da-rua/game-core';
+import type { EndReason, GameEvent, GameState, Phase } from '@dono-da-rua/game-core';
 
 export const money = (value: number) => `D$ ${value.toLocaleString('pt-BR')}`;
 
@@ -20,6 +20,12 @@ export const PHASE_LABEL: Record<Phase, string> = {
   buyDecision: 'Decidindo a compra',
   awaitingRoll: 'Hora de rolar os dados',
   awaitingEndTurn: 'Fim da vez',
+};
+
+export const END_REASON: Record<EndReason, string> = {
+  lastStanding: 'Todos os outros faliram.',
+  shortMode: 'Acabaram as rodadas do modo curto: venceu o maior patrimônio.',
+  overtime: 'Fim da Hora Extra: venceu o maior patrimônio.',
 };
 
 const REASON: Record<string, string> = {

@@ -203,6 +203,14 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
     this.refresh();
   }
 
+  /** After a game ends, takes everyone back to the waiting room for a new one. */
+  backToLobby(): void {
+    if (!this.game || this.game.status !== 'finished') return;
+    this.game = null;
+    this.update({ game: null, log: [], error: null });
+    this.refresh();
+  }
+
   /** Ends the room for everyone and forgets it. */
   leave(): void {
     this.closed = true;

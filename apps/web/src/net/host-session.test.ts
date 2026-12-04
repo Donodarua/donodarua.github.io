@@ -109,6 +109,28 @@ describe('HostSession', () => {
     expect(guest.getView().log.some((e) => e.type === 'diceRolled')).toBe(true);
   });
 
+  it('goes back to the lobby only after the game is over, for everyone', async () => {
+    const network = new MemoryNetwork();
+    const host = await openHost(network);
+    const guest = await join(network, host.getView().code, 'Beto');
+    host.startGame();
+    await flush();
+    host.backToLobby();
+    expect(host.getView().game).not.toBeNull();
+
+    // Finishing a real game takes many turns; mark the host's game as over instead.
+    const internal = host as unknown as { game: { status: string } };
+    internal.game.status = 'finished';
+    host.backToLobby();
+    await flush();
+    expect(host.getView().game).toBeNull();
+    expect(host.getView().lobby?.started).toBe(false);
+    expect(guest.getView().game).toBeNull();
+    host.startGame();
+    await flush();
+    expect(guest.getView().game?.status).toBe('playing');
+  });
+
   it('refuses an action from a player out of turn, only to that player', async () => {
     const network = new MemoryNetwork();
     const host = await openHost(network);

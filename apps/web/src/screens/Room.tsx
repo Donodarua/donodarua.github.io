@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import type { GameSheet } from '../components/board/CenterPanel';
 import { ChatPanel } from '../components/Chat';
 import { VoiceControls } from '../components/VoiceControls';
+import { isMuted, setMuted, subscribeMuted, unlockAudio } from '../game/sound';
 import { useSession } from '../hooks/useSession';
 import type { HostSession } from '../net/host-session';
 import type { PeerTransport } from '../net/peer-transport';
 import type { Session } from '../net/session';
-import { GameTest } from './GameTest';
+import { Game } from './Game';
 import { Lobby } from './Lobby';
 
 interface RoomProps {
@@ -16,14 +18,44 @@ interface RoomProps {
   onEditProfile: () => void;
 }
 
+function NavButton({ icon, label, onClick, active, badge }: { icon: string; label: string; onClick: () => void; active?: boolean; badge?: number }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`relative flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center rounded-xl text-[11px] leading-tight ${
+        active ? 'bg-stone-700 text-amber-300' : 'text-stone-300'
+      }`}
+    >
+      <span className="text-lg leading-none">{icon}</span>
+      {label}
+      {badge !== undefined && badge > 0 && (
+        <span className="absolute top-0 right-1 rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{badge}</span>
+      )}
+    </button>
+  );
+}
+
 export function Room({ session, host, transport, onLeave, onEditProfile }: RoomProps) {
   const view = useSession(session);
   const [chatOpen, setChatOpen] = useState(false);
+  const [sheet, setSheetState] = useState<GameSheet | null>(null);
   const [seen, setSeen] = useState(0);
+  const muted = useSyncExternalStore(subscribeMuted, isMuted);
   useEffect(() => {
     if (chatOpen) setSeen(view.chat.length);
   }, [chatOpen, view.chat.length]);
   const unread = chatOpen ? 0 : Math.max(0, view.chat.length - seen);
+
+  // Only one panel at a time: chat and game sheets share the bottom of the screen.
+  const setSheet = (next: GameSheet | null) => {
+    setSheetState(next);
+    if (next) setChatOpen(false);
+  };
+  const toggleChat = () => {
+    setChatOpen((open) => !open);
+    setSheetState(null);
+  };
 
   if (view.status === 'failed' || view.status === 'rejected') {
     return (
@@ -43,44 +75,73 @@ export function Room({ session, host, transport, onLeave, onEditProfile }: RoomP
     if (window.confirm(message)) onLeave();
   };
 
+  const inGame = view.game !== null && view.myId !== null;
+  let nav: ReactNode;
+  if (inGame) {
+    const toggle = (s: GameSheet) => setSheet(sheet === s ? null : s);
+    nav = (
+      <>
+        <NavButton icon="🏠" label="Minhas" active={sheet === 'properties'} onClick={() => toggle('properties')} />
+        <NavButton icon="🤝" label="Negociar" active={sheet === 'trade'} onClick={() => toggle('trade')} />
+        <NavButton icon="📜" label="Partida" active={sheet === 'log'} onClick={() => toggle('log')} />
+        <NavButton icon="💬" label="Chat" active={chatOpen} badge={unread} onClick={toggleChat} />
+        <VoiceControls view={view} session={session} transport={transport} compact />
+      </>
+    );
+  } else {
+    nav = (
+      <>
+        <button type="button" onClick={toggleChat} className="relative min-h-11 rounded-xl bg-stone-700 px-4 font-semibold">
+          💬 Chat
+          {unread > 0 && <span className="absolute -top-1 -right-1 rounded-full bg-red-600 px-1.5 text-xs font-bold">{unread}</span>}
+        </button>
+        <VoiceControls view={view} session={session} transport={transport} />
+      </>
+    );
+  }
+
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-4 px-4 pt-4 pb-24">
+    <main
+      className={`mx-auto flex min-h-dvh w-full flex-col gap-3 px-4 pt-3 pb-24 ${inGame ? 'max-w-lg lg:max-w-6xl' : 'max-w-lg'}`}
+      onPointerDown={unlockAudio}
+    >
       <header className="flex items-center justify-between gap-2">
-        <button type="button" onClick={leave} className="min-h-11 rounded-xl px-3 text-stone-300">
+        <button type="button" onClick={leave} className="min-h-11 rounded-xl px-2 text-stone-300">
           ← {host ? 'Encerrar' : 'Sair'}
         </button>
         <span className="font-mono text-sm text-stone-400">Sala {view.code}</span>
-        <button type="button" onClick={onEditProfile} className="min-h-11 rounded-xl px-3 text-stone-300">
-          ✏️ Perfil
-        </button>
+        <span className="flex items-center">
+          <button
+            type="button"
+            onClick={() => setMuted(!muted)}
+            className="min-h-11 rounded-xl px-2 text-lg"
+            aria-label={muted ? 'Ligar sons do jogo' : 'Silenciar sons do jogo'}
+            title={muted ? 'Sons desligados' : 'Sons ligados'}
+          >
+            {muted ? '🔇' : '🔊'}
+          </button>
+          <button type="button" onClick={onEditProfile} className="min-h-11 rounded-xl px-2 text-stone-300">
+            ✏️ Perfil
+          </button>
+        </span>
       </header>
 
       {view.status === 'connecting' && (
         <p className="rounded-xl bg-stone-800 p-3 text-center text-stone-300">Conectando à sala...</p>
       )}
       {view.status === 'hostLost' && (
-        <p className="rounded-xl bg-red-950 p-3 text-center text-red-200">
-          ⚠️ Anfitrião desconectado. Tentando reconectar...
-        </p>
+        <p className="rounded-xl bg-red-950 p-3 text-center text-red-200">⚠️ Anfitrião desconectado. Tentando reconectar...</p>
       )}
 
-      {view.game ? <GameTest view={view} session={session} /> : view.status !== 'connecting' && <Lobby view={view} host={host} />}
+      {inGame ? (
+        <Game view={view} session={session} host={host} sheet={sheet} setSheet={setSheet} onLeave={leave} />
+      ) : (
+        view.status !== 'connecting' && <Lobby view={view} host={host} />
+      )}
 
       <ChatPanel view={view} session={session} open={chatOpen} onClose={() => setChatOpen(false)} />
-      <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-stone-800 bg-stone-900/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-lg items-center justify-between gap-2 px-4">
-          <button
-            type="button"
-            onClick={() => setChatOpen((o) => !o)}
-            className="relative min-h-11 rounded-xl bg-stone-700 px-4 font-semibold"
-          >
-            💬 Chat
-            {unread > 0 && (
-              <span className="absolute -top-1 -right-1 rounded-full bg-red-600 px-1.5 text-xs font-bold">{unread}</span>
-            )}
-          </button>
-          <VoiceControls view={view} session={session} transport={transport} />
-        </div>
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-800 bg-stone-900/95 backdrop-blur">
+        <div className={`mx-auto flex h-16 max-w-lg items-center gap-2 px-3 ${inGame ? 'justify-around' : 'justify-between'}`}>{nav}</div>
       </nav>
     </main>
   );

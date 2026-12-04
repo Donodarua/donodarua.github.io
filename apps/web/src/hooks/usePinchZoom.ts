@@ -94,6 +94,8 @@ export function usePinchZoom() {
       return;
     }
     if (pointers.current.size > 0 || e.pointerType === 'mouse') return;
+    // Quick taps on the action buttons in the middle must not zoom the board.
+    if (e.target instanceof Element && e.target.closest('[data-no-zoom]')) return;
     const now = Date.now();
     if (now - g.lastTap < DOUBLE_TAP_MS) {
       g.lastTap = 0;

@@ -1,0 +1,140 @@
+// The game screen: players on top, the board with the turn panel in the middle, and the sheets
+// (properties, trade, auction, game info) opened from the bottom bar or by the game itself.
+import type { ActionBody } from '@dono-da-rua/game-core';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Board } from '../components/board/Board';
+import { CenterPanel, type GameSheet } from '../components/board/CenterPanel';
+import { SpaceSheet } from '../components/board/SpaceSheet';
+import { AuctionSheet } from '../components/game/AuctionSheet';
+import { GameInfoSheet } from '../components/game/GameInfoSheet';
+import { GameOver } from '../components/game/GameOver';
+import { OvertimeBanner, OvertimeVote } from '../components/game/Overtime';
+import { PlayersBar } from '../components/game/PlayersBar';
+import { PropertiesSheet } from '../components/game/PropertiesSheet';
+import { TradeSheet } from '../components/game/TradeSheet';
+import { playerLooks } from '../game/players';
+import { unlockAudio } from '../game/sound';
+import { describeEvent } from '../game/text';
+import { useAnimatedGame } from '../hooks/useAnimatedGame';
+import type { HostSession } from '../net/host-session';
+import type { Session, SessionView } from '../net/session';
+
+interface GameProps {
+  view: SessionView;
+  session: Session;
+  host: HostSession | null;
+  sheet: GameSheet | null;
+  setSheet: (sheet: GameSheet | null) => void;
+  onLeave: () => void;
+}
+
+export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProps) {
+  const state = view.game;
+  const myId = view.myId;
+  const looks = useMemo(() => (state ? playerLooks(state, view.lobby) : new Map()), [state, view.lobby]);
+  const anim = useAnimatedGame(view);
+  const [space, setSpace] = useState<number | null>(null);
+  const [owner, setOwner] = useState<string | null>(null);
+
+  const act = (body: ActionBody) => {
+    unlockAudio();
+    session.act(body);
+  };
+
+  // Open the auction for everyone when one starts (after the pawn arrives), once per auction.
+  const auctionKey = state?.auction ? `${state.auction.space}:${state.round}:${state.currentPlayer}` : null;
+  const openedAuction = useRef<string | null>(null);
+  useEffect(() => {
+    if (auctionKey && !anim.animating && openedAuction.current !== auctionKey) {
+      openedAuction.current = auctionKey;
+      setSheet('auction');
+    }
+    if (!auctionKey && sheet === 'auction') setSheet(null);
+  }, [auctionKey, anim.animating, sheet, setSheet]);
+
+  // Show a trade proposal to the player it is for, once per proposal.
+  const trade = state?.trade ?? null;
+  const tradeKey = trade ? JSON.stringify(trade) : null;
+  const openedTrade = useRef<string | null>(null);
+  useEffect(() => {
+    if (tradeKey && trade?.to === myId && openedTrade.current !== tradeKey) {
+      openedTrade.current = tradeKey;
+      setSheet('trade');
+    }
+  }, [tradeKey, trade?.to, myId, setSheet]);
+
+  if (!state || !myId) return null;
+
+  return (
+    <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6">
+      <div className="mx-auto flex w-full flex-col gap-3 lg:max-w-[calc(100dvh-14rem)]">
+        <PlayersBar
+          state={state}
+          myId={myId}
+          looks={looks}
+          pops={anim.pops}
+          onPick={(id) => {
+            setOwner(id);
+            setSheet('properties');
+          }}
+        />
+        <OvertimeBanner state={state} />
+        {view.error && (
+          <button
+            type="button"
+            onClick={() => session.clearError()}
+            className="rounded-xl bg-red-950 px-3 py-2 text-left text-sm text-red-200"
+          >
+            ⚠️ {view.error} <span className="text-red-400">(tocar para fechar)</span>
+          </button>
+        )}
+        <Board state={state} looks={looks} positions={anim.positions} highlight={space} onSpaceTap={setSpace}>
+          <CenterPanel state={state} myId={myId} looks={looks} anim={anim} act={act} openSheet={setSheet} />
+        </Board>
+      </div>
+
+      <aside className="hidden flex-col gap-1 lg:flex">
+        <h2 className="text-sm font-bold tracking-wide text-stone-300 uppercase">Acontecimentos</h2>
+        <ol className="flex max-h-[calc(100dvh-12rem)] flex-col gap-1 overflow-y-auto text-sm text-stone-300">
+          {view.log
+            .slice(-40)
+            .reverse()
+            .map((event, i) => (
+              <li key={`${view.logSeq - i}`} className="rounded-lg bg-stone-800/60 px-3 py-1.5">
+                {describeEvent(state, event)}
+              </li>
+            ))}
+        </ol>
+      </aside>
+
+      <SpaceSheet state={state} index={space} looks={looks} onClose={() => setSpace(null)} />
+      {sheet === 'properties' && (
+        <PropertiesSheet
+          state={state}
+          myId={myId}
+          ownerId={owner ?? myId}
+          looks={looks}
+          act={act}
+          onClose={() => {
+            setSheet(null);
+            setOwner(null);
+          }}
+        />
+      )}
+      {sheet === 'auction' && <AuctionSheet state={state} myId={myId} looks={looks} act={act} onClose={() => setSheet(null)} />}
+      {sheet === 'trade' && <TradeSheet state={state} myId={myId} looks={looks} act={act} onClose={() => setSheet(null)} />}
+      {sheet === 'log' && <GameInfoSheet state={state} myId={myId} log={view.log} act={act} onClose={() => setSheet(null)} />}
+
+      <OvertimeVote state={state} myId={myId} act={act} />
+      {!anim.animating && (
+        <GameOver
+          state={state}
+          looks={looks}
+          isHost={host !== null}
+          onBackToLobby={() => host?.backToLobby()}
+          onLeave={onLeave}
+        />
+      )}
+    </div>
+  );
+}
