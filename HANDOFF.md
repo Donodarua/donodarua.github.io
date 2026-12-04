@@ -107,3 +107,7 @@ Fase 4: interface mobile first. Inclui:
 - reações rápidas;
 - molduras do avatar e frase de vitória;
 - exportar e importar o perfil por código.
+
+Na Fase 5 (bot), incluir o bot substituto (`REGRAS.md` 12.1): quem cair e não voltar em 60 s passa a ser jogado por um bot médio, e retoma o controle quando reconectar. Até lá, o jogo só espera a pessoa voltar.
+
+Ideia para depois: um servidor para guardar perfis e estatísticas na nuvem. Por enquanto, tudo fica no localStorage do navegador.

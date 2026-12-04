@@ -46,5 +46,5 @@ Jogo de tabuleiro online de compra e venda de propriedades, inspirado nas regras
 2. Motor de regras com testes
 3. Conexão P2P e salas
 4. Interface mobile first (tabuleiro e cartas; conquistas com raridade comum, raro, épico e lendário, em que os itens mais premium vêm das conquistas mais difíceis; estatísticas; reações rápidas; molduras do avatar e frase de vitória; exportar e importar o perfil)
-5. Bot (jogadas e negociação)
+5. Bot (jogadas e negociação; bot substituto para quem cair da partida, `REGRAS.md` 12.1)
 6. PWA, polimento e deploy gratuito

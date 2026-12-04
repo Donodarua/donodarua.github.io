@@ -78,6 +78,15 @@ Escala de valores: os valores clássicos foram divididos por 100 (ex.: 1.500.000
 - Bots devem seguir exatamente as mesmas regras de um humano.
 - Bots sempre aceitam a proposta de Hora Extra (seção 14).
 
+### 12.1 Bot substituto (quem cair da partida)
+- Se um jogador humano perder a conexão durante a partida e não voltar em **60 segundos**, um bot passa a jogar por ele.
+- O tempo pode ser ajustado no menu da sala.
+- O bot substituto joga como um bot normal, de nível médio, com o dinheiro, as propriedades e a posição do jogador.
+- Durante a espera, o jogo fica parado se depender dessa pessoa (vez dela, leilão, dívida ou votação). Todos veem o aviso "Fulano caiu, o bot assume em 0:45".
+- Quando a pessoa reconectar (mesmo código de sala e mesmo navegador), ela retoma o controle na hora. Se o bot estiver no meio de uma decisão, ele termina essa decisão antes.
+- Os outros jogadores veem um selo "🤖 jogando pelo bot" no cartão de quem caiu.
+- Em votações (Hora Extra), o bot substituto segue a regra dos bots: aceita.
+
 ## 13. Regras da casa (ligar/desligar na criação da sala)
 - [x] Leilão ao recusar compra (ligada por padrão)
 - [ ] Dinheiro acumulado na Parada Livre
