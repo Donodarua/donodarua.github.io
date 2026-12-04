@@ -1,0 +1,192 @@
+// A guest only sends actions; the host answers with the new state.
+import type { ActionBody } from '@dono-da-rua/game-core';
+import type { Profile } from '../profile/types';
+import { HOST_LOST_AFTER_MS, isHostMessage, type GuestMessage, type HostMessage } from './protocol';
+import { hostPeerId } from './room-code';
+import { appendLog, ViewStore, type Session, type SessionView } from './session';
+import { loadIdentity, saveIdentity, type KeyValueStore } from './storage';
+import type { Connection, Transport } from './transport';
+
+export interface GuestOptions {
+  transport: Transport;
+  store: KeyValueStore;
+  profile: Profile;
+  code: string;
+  now?: () => number;
+}
+
+const WATCHDOG_INTERVAL_MS = 1_000;
+const MAX_RECONNECT_DELAY_MS = 10_000;
+
+export class GuestSession extends ViewStore<SessionView> implements Session {
+  private readonly transport: Transport;
+  private readonly store: KeyValueStore;
+  private readonly now: () => number;
+  private profile: Profile;
+  private connection: Connection | null = null;
+  private lastPing = 0;
+  private attempts = 0;
+  private watchdog: ReturnType<typeof setInterval> | null = null;
+  private retry: ReturnType<typeof setTimeout> | null = null;
+  private stopped = false;
+
+  constructor(options: GuestOptions) {
+    super({
+      role: 'guest',
+      status: 'connecting',
+      code: options.code,
+      myId: loadIdentity(options.store, options.code)?.playerId ?? null,
+      myPeerId: null,
+      lobby: null,
+      game: null,
+      log: [],
+      chat: [],
+      error: null,
+      notice: null,
+    });
+    this.transport = options.transport;
+    this.store = options.store;
+    this.profile = options.profile;
+    this.now = options.now ?? Date.now;
+  }
+
+  async start(): Promise<void> {
+    try {
+      const myPeerId = await this.transport.open();
+      this.update({ myPeerId });
+    } catch {
+      this.update({ status: 'failed', notice: 'Sem conexão com o servidor de salas. Verifique a internet e tente de novo.' });
+      return;
+    }
+    this.watchdog = setInterval(() => this.checkHost(), WATCHDOG_INTERVAL_MS);
+    await this.connect();
+  }
+
+  act(action: ActionBody): void {
+    this.send({ t: 'action', action });
+  }
+
+  sendChat(text: string): void {
+    this.send({ t: 'chat', text });
+  }
+
+  updateProfile(profile: Profile): void {
+    this.profile = profile;
+    this.send({ t: 'updateProfile', profile });
+  }
+
+  setInVoice(inVoice: boolean): void {
+    this.send({ t: 'voice', inVoice });
+  }
+
+  clearError(): void {
+    this.update({ error: null });
+  }
+
+  leave(): void {
+    this.stop();
+    this.transport.destroy();
+  }
+
+  // -------------------------------------------------------------------------
+
+  private async connect(): Promise<void> {
+    if (this.stopped) return;
+    let connection: Connection;
+    try {
+      connection = await this.transport.connect(hostPeerId(this.getView().code));
+    } catch {
+      this.hostLost();
+      return;
+    }
+    if (this.stopped) {
+      connection.close();
+      return;
+    }
+    this.connection = connection;
+    this.lastPing = this.now();
+    connection.onMessage((message) => {
+      if (isHostMessage(message)) this.handleMessage(message);
+    });
+    connection.onClose(() => {
+      if (this.connection !== connection) return;
+      this.connection = null;
+      this.hostLost();
+    });
+
+    const identity = loadIdentity(this.store, this.getView().code);
+    this.send({
+      t: 'hello',
+      playerId: identity?.playerId ?? null,
+      token: identity?.token ?? null,
+      profile: this.profile,
+      voiceId: this.getView().myPeerId ?? '',
+    });
+  }
+
+  private handleMessage(message: HostMessage): void {
+    switch (message.t) {
+      case 'welcome':
+        saveIdentity(this.store, this.getView().code, { playerId: message.playerId, token: message.token });
+        this.attempts = 0;
+        this.update({ status: 'open', myId: message.playerId, notice: null });
+        return;
+      case 'lobby':
+        this.update({ lobby: message.lobby });
+        return;
+      case 'state':
+        this.update({ game: message.state, log: appendLog(this.getView().log, message.events) });
+        return;
+      case 'error':
+        this.update({ error: message.message });
+        return;
+      case 'chat':
+        this.update({ chat: [...this.getView().chat, message.message] });
+        return;
+      case 'chatHistory':
+        this.update({ chat: message.messages });
+        return;
+      case 'ping':
+        this.lastPing = this.now();
+        return;
+      case 'rejected':
+        this.update({ status: 'rejected', notice: message.message });
+        this.stop();
+        return;
+    }
+  }
+
+  private checkHost(): void {
+    if (!this.connection || this.getView().status !== 'open') return;
+    if (this.now() - this.lastPing > HOST_LOST_AFTER_MS) {
+      const stale = this.connection;
+      this.connection = null;
+      stale.close();
+      this.hostLost();
+    }
+  }
+
+  private hostLost(): void {
+    if (this.stopped) return;
+    if (this.getView().status !== 'connecting' || this.attempts > 0) {
+      this.update({ status: 'hostLost' });
+    }
+    const delay = Math.min(1_000 * 2 ** this.attempts, MAX_RECONNECT_DELAY_MS);
+    this.attempts += 1;
+    if (this.retry) clearTimeout(this.retry);
+    this.retry = setTimeout(() => void this.connect(), delay);
+  }
+
+  private send(message: GuestMessage): void {
+    this.connection?.send(message);
+  }
+
+  private stop(): void {
+    this.stopped = true;
+    if (this.watchdog) clearInterval(this.watchdog);
+    if (this.retry) clearTimeout(this.retry);
+    const connection = this.connection;
+    this.connection = null;
+    connection?.close();
+  }
+}

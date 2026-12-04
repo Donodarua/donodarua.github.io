@@ -1,0 +1,236 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_PROFILE } from '../profile/catalog';
+import type { Profile } from '../profile/types';
+import { GuestSession } from './guest-session';
+import { HostSession } from './host-session';
+import { MemoryNetwork } from './memory-transport';
+import { loadHostRoom, memoryStore, type KeyValueStore } from './storage';
+
+const profile = (name: string, extra: Partial<Profile> = {}): Profile => ({ ...DEFAULT_PROFILE, name, ...extra });
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+let cleanup: (() => void)[] = [];
+afterEach(() => {
+  cleanup.forEach((fn) => fn());
+  cleanup = [];
+  vi.useRealTimers();
+});
+
+async function openHost(network: MemoryNetwork, store: KeyValueStore = memoryStore()) {
+  const host = new HostSession({ transport: network.transport(), store, profile: profile('Ana') });
+  await host.start();
+  cleanup.push(() => host.leave());
+  return host;
+}
+
+async function join(network: MemoryNetwork, code: string, name: string, store: KeyValueStore = memoryStore(), extra: Partial<Profile> = {}) {
+  const guest = new GuestSession({ transport: network.transport(), store, profile: profile(name, extra), code });
+  await guest.start();
+  await flush();
+  cleanup.push(() => guest.leave());
+  return guest;
+}
+
+describe('HostSession', () => {
+  it('opens a room with a 6-character code and the host as first player', async () => {
+    const host = await openHost(new MemoryNetwork());
+    const view = host.getView();
+    expect(view.status).toBe('open');
+    expect(view.code).toMatch(/^[2-9A-Z]{6}$/);
+    expect(view.lobby?.players.map((p) => p.profile.name)).toEqual(['Ana']);
+  });
+
+  it('a guest joins and everyone sees the same lobby', async () => {
+    const network = new MemoryNetwork();
+    const host = await openHost(network);
+    const guest = await join(network, host.getView().code, 'Beto');
+    expect(guest.getView().status).toBe('open');
+    expect(guest.getView().myId).not.toBeNull();
+    expect(guest.getView().lobby).toEqual(host.getView().lobby);
+    expect(host.getView().lobby?.players.map((p) => p.profile.name)).toEqual(['Ana', 'Beto']);
+  });
+
+  it('a guest that comes back gets the same player id', async () => {
+    const network = new MemoryNetwork();
+    const host = await openHost(network);
+    const store = memoryStore();
+    const first = await join(network, host.getView().code, 'Beto', store);
+    const id = first.getView().myId;
+    first.leave();
+    await flush();
+    expect(host.getView().lobby?.players[1]?.online).toBe(false);
+
+    const again = await join(network, host.getView().code, 'Beto', store);
+    expect(again.getView().myId).toBe(id);
+    expect(host.getView().lobby?.players).toHaveLength(2);
+    expect(host.getView().lobby?.players[1]?.online).toBe(true);
+  });
+
+  it('refuses a 7th player', async () => {
+    const network = new MemoryNetwork();
+    const host = await openHost(network);
+    for (const name of ['B', 'C', 'D', 'E', 'F']) await join(network, host.getView().code, name);
+    const seventh = await join(network, host.getView().code, 'G');
+    expect(seventh.getView().status).toBe('rejected');
+    expect(seventh.getView().notice).toContain('cheia');
+  });
+
+  it('after the start only known players can come back, and they get the game', async () => {
+    const network = new MemoryNetwork();
+    const host = await openHost(network);
+    const store = memoryStore();
+    const beto = await join(network, host.getView().code, 'Beto', store);
+    host.startGame();
+    beto.leave();
+    await flush();
+
+    const stranger = await join(network, host.getView().code, 'Caio');
+    expect(stranger.getView().status).toBe('rejected');
+    const back = await join(network, host.getView().code, 'Beto', store);
+    expect(back.getView().game).toEqual(host.getView().game);
+  });
+
+  it('needs at least 2 players to start', async () => {
+    const host = await openHost(new MemoryNetwork());
+    host.startGame();
+    expect(host.getView().game).toBeNull();
+    expect(host.getView().error).toContain('2 jogadores');
+  });
+
+  it('runs actions through the rules engine and sends the state to everyone', async () => {
+    const network = new MemoryNetwork();
+    const host = await openHost(network);
+    const guest = await join(network, host.getView().code, 'Beto');
+    host.startGame();
+    host.act({ type: 'roll' });
+    await flush();
+    expect(host.getView().error).toBeNull();
+    expect(guest.getView().game).toEqual(host.getView().game);
+    expect(guest.getView().log.some((e) => e.type === 'diceRolled')).toBe(true);
+  });
+
+  it('refuses an action from a player out of turn, only to that player', async () => {
+    const network = new MemoryNetwork();
+    const host = await openHost(network);
+    const guest = await join(network, host.getView().code, 'Beto');
+    host.startGame();
+    guest.act({ type: 'roll' });
+    await flush();
+    expect(guest.getView().error).toBe('Não é a sua vez.');
+    expect(host.getView().error).toBeNull();
+  });
+
+  it('ignores a player id sent by the guest (no playing for someone else)', async () => {
+    const network = new MemoryNetwork();
+    const host = await openHost(network);
+    const guest = await join(network, host.getView().code, 'Beto');
+    host.startGame();
+    const hostId = host.getView().myId;
+    guest.act({ type: 'roll', playerId: hostId } as never);
+    await flush();
+    expect(guest.getView().error).toBe('Não é a sua vez.');
+    expect(host.getView().game?.turn.hasRolled).toBe(false);
+  });
+
+  it('relays chat and sends the history to whoever joins later', async () => {
+    const network = new MemoryNetwork();
+    const host = await openHost(network);
+    const beto = await join(network, host.getView().code, 'Beto');
+    beto.sendChat('  oi gente  ');
+    await flush();
+    host.sendChat('bem-vindo!');
+    await flush();
+    expect(host.getView().chat.map((m) => m.text)).toEqual(['oi gente', 'bem-vindo!']);
+    expect(beto.getView().chat).toEqual(host.getView().chat);
+
+    const caio = await join(network, host.getView().code, 'Caio');
+    expect(caio.getView().chat.map((m) => m.text)).toEqual(['oi gente', 'bem-vindo!']);
+  });
+
+  it('refuses an invalid profile', async () => {
+    const network = new MemoryNetwork();
+    const host = await openHost(network);
+    const guest = await join(network, host.getView().code, '');
+    expect(guest.getView().status).toBe('rejected');
+    expect(host.getView().lobby?.players).toHaveLength(1);
+  });
+
+  it('gives a free color when the chosen one is taken', async () => {
+    const network = new MemoryNetwork();
+    const host = await openHost(network);
+    await join(network, host.getView().code, 'Beto', memoryStore(), { colorId: 'red' });
+    const colors = host.getView().lobby?.players.map((p) => p.profile.colorId);
+    expect(colors).toEqual(['red', 'blue']);
+  });
+
+  it('lets the host configure the game before it starts', async () => {
+    const host = await openHost(new MemoryNetwork());
+    host.updateConfig({ startingMoney: 20_000, overtime: { rounds: 5 } });
+    expect(host.getView().lobby?.config.startingMoney).toBe(20_000);
+    expect(host.getView().lobby?.config.overtime.rounds).toBe(5);
+    host.updateConfig({ startingMoney: -1 });
+    expect(host.getView().error).toBe('Configuração inválida.');
+  });
+
+  it('saves the room so a reloaded host continues the same game', async () => {
+    const network = new MemoryNetwork();
+    const store = memoryStore();
+    const host = await openHost(network, store);
+    await join(network, host.getView().code, 'Beto');
+    host.startGame();
+    host.act({ type: 'roll' });
+    const code = host.getView().code;
+    const game = host.getView().game;
+    (host as unknown as { transport: { destroy(): void } }).transport.destroy();
+
+    const saved = loadHostRoom(store);
+    expect(saved?.code).toBe(code);
+    const reopened = new HostSession({ transport: network.transport(), store, profile: profile('Ana'), resume: saved! });
+    await reopened.start();
+    cleanup.push(() => reopened.leave());
+    expect(reopened.getView().code).toBe(code);
+    expect(reopened.getView().game).toEqual(game);
+    expect(reopened.getView().lobby?.players.map((p) => p.profile.name)).toEqual(['Ana', 'Beto']);
+  });
+});
+
+describe('GuestSession', () => {
+  it('shows "host lost" when pings stop and reconnects when the host is back', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+    const network = new MemoryNetwork();
+    const store = memoryStore();
+    const host = new HostSession({ transport: network.transport(), store, profile: profile('Ana') });
+    await host.start();
+    const guest = new GuestSession({
+      transport: network.transport(),
+      store: memoryStore(),
+      profile: profile('Beto'),
+      code: host.getView().code,
+    });
+    await guest.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(guest.getView().status).toBe('open');
+
+    // Pings keep the guest happy.
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(guest.getView().status).toBe('open');
+
+    // The host tab freezes: no more pings, but the connection is still "open".
+    const seen: string[] = [];
+    guest.subscribe(() => seen.push(guest.getView().status));
+    clearInterval((host as unknown as { heartbeat: ReturnType<typeof setInterval> }).heartbeat);
+    await vi.advanceTimersByTimeAsync(12_000);
+    expect(seen).toContain('hostLost');
+
+    // The host comes back with the same room.
+    (host as unknown as { transport: { destroy(): void } }).transport.destroy();
+    const reopened = new HostSession({ transport: network.transport(), store, profile: profile('Ana'), resume: loadHostRoom(store)! });
+    await reopened.start();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(guest.getView().status).toBe('open');
+    expect(reopened.getView().lobby?.players).toHaveLength(2);
+
+    guest.leave();
+    reopened.leave();
+  });
+});
