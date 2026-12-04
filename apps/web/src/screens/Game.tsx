@@ -11,6 +11,7 @@ import { GameInfoSheet } from '../components/game/GameInfoSheet';
 import { GameOver } from '../components/game/GameOver';
 import { OvertimeBanner, OvertimeVote } from '../components/game/Overtime';
 import { PlayersBar } from '../components/game/PlayersBar';
+import { TakeoverBanner } from '../components/game/TakeoverBanner';
 import { PropertiesSheet } from '../components/game/PropertiesSheet';
 import { ReactionFloats } from '../components/game/Reactions';
 import { TradeSheet } from '../components/game/TradeSheet';
@@ -92,6 +93,7 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
           }}
         />
         <OvertimeBanner state={state} />
+        <TakeoverBanner state={state} looks={looks} takeoverSec={view.lobby?.takeoverSec ?? null} />
         {view.error && (
           <button
             type="button"

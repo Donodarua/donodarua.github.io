@@ -1,8 +1,9 @@
-import { MIN_PLAYERS } from '@dono-da-rua/game-core';
+import { BOT_LEVELS, MAX_PLAYERS, MIN_PLAYERS } from '@dono-da-rua/game-core';
 import { useState } from 'react';
 import { HostStatus } from '../components/HostStatus';
 import { PlayerCard } from '../components/PlayerCard';
 import { RoomSettings } from '../components/RoomSettings';
+import { BOT_LEVEL_LABEL, TAKEOVER_CHOICES } from '../net/protocol';
 import { inviteLink } from '../net/room-code';
 import type { HostControls, SessionView } from '../net/session';
 
@@ -56,11 +57,83 @@ export function Lobby({ view, host }: LobbyProps) {
         </h2>
         <ul className="flex flex-col gap-2">
           {lobby.players.map((player) => (
-            <li key={player.id} className="rounded-2xl bg-stone-800 p-3">
+            <li key={player.id} className="flex flex-col gap-2 rounded-2xl bg-stone-800 p-3">
               <PlayerCard profile={player.profile} online={player.online} isHost={player.isHost} isMe={player.id === view.myId} />
+              {player.bot && (
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="rounded-full bg-sky-900 px-2 py-0.5 font-semibold text-sky-100">🤖 Bot</span>
+                  {host ? (
+                    <>
+                      <select
+                        value={player.bot}
+                        onChange={(e) => host.setBotLevel(player.id, e.target.value as (typeof BOT_LEVELS)[number])}
+                        aria-label="Nível do bot"
+                        className="min-h-9 rounded-lg border-2 border-stone-600 bg-stone-900 px-2"
+                      >
+                        {BOT_LEVELS.map((level) => (
+                          <option key={level} value={level}>
+                            {BOT_LEVEL_LABEL[level]}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => host.removeBot(player.id)}
+                        className="ml-auto min-h-9 rounded-lg bg-stone-700 px-3 font-semibold"
+                      >
+                        Tirar
+                      </button>
+                    </>
+                  ) : (
+                    <span className="text-stone-300">{BOT_LEVEL_LABEL[player.bot]}</span>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>
+      </section>
+
+      {host && (
+        <section className="flex flex-col gap-2 rounded-2xl bg-stone-800 p-4">
+          <h2 className="text-sm font-bold tracking-wide text-stone-300 uppercase">🤖 Adicionar bot</h2>
+          <div className="grid grid-cols-3 gap-2">
+            {BOT_LEVELS.map((level) => (
+              <button
+                key={level}
+                type="button"
+                disabled={lobby.players.length >= MAX_PLAYERS}
+                onClick={() => host.addBot(level)}
+                className="min-h-11 rounded-xl bg-stone-700 font-semibold disabled:opacity-40"
+              >
+                {BOT_LEVEL_LABEL[level]}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-stone-400">
+            Fácil compra quase tudo e nunca negocia. Médio compra com critério, constrói e aceita boas trocas. Difícil guarda
+            reserva, bloqueia grupos e propõe trocas.
+          </p>
+        </section>
+      )}
+
+      <section className="flex flex-col gap-1 rounded-2xl bg-stone-800 p-4">
+        <label className="flex min-h-11 items-center justify-between gap-3">
+          <span className="text-sm">Se alguém cair, o bot assume depois de</span>
+          <select
+            value={lobby.takeoverSec === null ? 'never' : String(lobby.takeoverSec)}
+            disabled={!host}
+            onChange={(e) => host?.setTakeover(e.target.value === 'never' ? null : Number(e.target.value))}
+            className="min-h-9 rounded-lg border-2 border-stone-600 bg-stone-900 px-2 disabled:opacity-60"
+          >
+            {TAKEOVER_CHOICES.map((sec) => (
+              <option key={String(sec)} value={sec === null ? 'never' : String(sec)}>
+                {sec === null ? 'nunca' : sec < 60 ? `${sec} s` : `${sec / 60} min`}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="text-xs text-stone-400">Quem voltar com o mesmo navegador retoma o controle na hora.</p>
       </section>
 
       <RoomSettings config={lobby.config} canEdit={host !== null} onChange={(overrides) => host?.updateConfig(overrides)} />

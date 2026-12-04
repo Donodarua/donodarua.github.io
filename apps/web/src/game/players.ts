@@ -1,5 +1,5 @@
 // What each player looks like in the game (pawn, color, profile), from the lobby profiles.
-import type { GameState } from '@dono-da-rua/game-core';
+import type { BotLevel, GameState } from '@dono-da-rua/game-core';
 import type { LobbyView } from '../net/protocol';
 import { findPawn, findPlayerColor, PLAYER_COLORS } from '../profile/catalog';
 import type { Profile } from '../profile/types';
@@ -11,6 +11,12 @@ export interface PlayerLook {
   color: string;
   profile: Profile | null;
   online: boolean;
+  /** Bot added by the host. */
+  bot: BotLevel | null;
+  /** A person who dropped and is being played by a bot. */
+  substitute: boolean;
+  /** When the bot takes over this dropped person. */
+  takeoverAt: number | null;
 }
 
 export function playerLooks(state: GameState, lobby: LobbyView | null): Map<string, PlayerLook> {
@@ -25,6 +31,9 @@ export function playerLooks(state: GameState, lobby: LobbyView | null): Map<stri
       color: profile ? findPlayerColor(profile.colorId).css : (PLAYER_COLORS[i % PLAYER_COLORS.length]?.css ?? '#a8a29e'),
       profile,
       online: entry?.online ?? player.isBot,
+      bot: entry?.bot ?? null,
+      substitute: entry?.substitute ?? false,
+      takeoverAt: entry?.takeoverAt ?? null,
     });
   });
   return looks;

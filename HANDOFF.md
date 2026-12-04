@@ -245,3 +245,38 @@ Pedido depois de uma partida de teste: o leilão de casas sem dono deixava compr
 
 ### Próximo passo
 Fase 5: bot (jogadas e negociação) e bot substituto para quem cair (`REGRAS.md` 12.1). O bot já precisa conhecer as regras novas: recusar compra paga aluguel, vender ao banco, leilão do dono.
+
+## Sessão 9 — 2026-12-04 — Fase 5: bots e bot substituto
+
+### O que foi feito
+- **Bot no `game-core`** (`packages/game-core/src/bot.ts`, puro e testado):
+  - `decideBotAction(state, botId, { level, mayProposeTrade, skipTrades })` devolve a próxima ação, ou `null` se o jogo não espera esse jogador. Toda escolha é conferida com `applyAction` antes de sair, com alternativas seguras; o bot nunca faz jogada inválida;
+  - `waitingFor(state)` e `pendingVoters(state)` dizem por quem o jogo espera;
+  - avaliação: `positionValue` dá bônus a grupo completo (×2), grupo com uma faltando (×1,3), várias estações e as duas companhias; `tradeGain` desconta parte do que o outro ganha (monopólio do adversário é ameaça);
+  - **Fácil:** compra tudo que pode, lance até o preço de tabela, nunca negocia, constrói com pouca reserva;
+  - **Médio:** reserva de 10% do dinheiro inicial, compra com critério (quebra a reserva para completar grupo), constrói, lance até o valor para ele, aceita trocas claramente boas (ganho ≥ 15%);
+  - **Difícil:** reserva pelo pior aluguel da mesa, compra para bloquear e estações, constrói onde o aluguel mais sobe por Dóla, fica na prisão no fim do jogo, aceita trocas com ganho ≥ 5% e propõe dinheiro (1,6× o preço) pela propriedade que falta num grupo;
+  - dívida: paga se dá; senão hipoteca (se bastar) ou vende ao banco os imóveis menos úteis, vende construções, e só declara falência quando nada cobre;
+  - leilão: bots nunca abrem leilão nem vendem ao banco fora de dívida; um substituto que herda um leilão fechado aceita o maior lance;
+  - Hora Extra: substitutos votam sim (os bots de verdade já entram votando).
+- Testes: 38 novos no `game-core`, incluindo 6 partidas inteiras só de bots (até o modo curto de 80 rodadas) sem nenhuma jogada inválida ou travada.
+- **No anfitrião** (`net/host-session.ts`):
+  - Adicionar bot (Fácil/Médio/Difícil), trocar o nível e tirar, na sala de espera. Contam no limite de 6. Perfil com nome e peão livres (`net/bots.ts`). Ficam salvos para retomar a sala;
+  - `scheduleBots()`: depois de cada ação, se o jogo espera um bot, ele age após 0,9 s + o tempo da animação da última ação. Uma proposta de troca por vez do bot; a mesma proposta não se repete por 4 rodadas;
+  - **Bot substituto (`REGRAS.md` 12.1):** quem cair durante a partida tem `takeoverAt`; ao fim do prazo um bot médio joga por ele. Ao voltar (mesmo navegador), retoma na hora. Prazo no menu da sala: 30 s, 1, 2, 5 min ou nunca (padrão 1 min). Depois de recarregar o anfitrião, os convidados ganham um prazo novo.
+  - Os convidados convertem `takeoverAt` para o relógio deles pela diferença medida no ping.
+- **Interface:** controles de bot e do prazo na sala de espera; selo 🤖 nos bots e "🤖 bot" em quem está sendo substituído; aviso "Fulano caiu, o bot assume em 0:45" (`TakeoverBanner.tsx`).
+- Testes: 158 no `game-core` e 62 no web. Typecheck passa.
+- Verificado no navegador: sala com bot médio e difícil, partida começando e os dois jogando a vez sozinhos (compra, carta) e devolvendo a vez, sem erros no console.
+
+### Não verificado no navegador
+- Bot substituto e o aviso de contagem (precisa de duas origens e esperar o prazo). Coberto pelos testes com relógio falso.
+- Troca proposta por um bot difícil a uma pessoa e a resposta de um bot a uma proposta (cobertas pelos testes do `game-core`).
+
+### Decisões
+- Bots não usam aleatoriedade: com o mesmo estado, a mesma decisão.
+- Substituto joga como médio, como diz a regra.
+- Bots nunca leiloam nem vendem ao banco por conta própria.
+
+### Próximo passo
+Fase 6: PWA, polimento e deploy. Vale jogar uma partida contra bots difíceis e ajustar os números (reserva, lances, ofertas) se ficarem fáceis ou chatos.

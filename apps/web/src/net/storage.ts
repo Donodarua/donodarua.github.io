@@ -1,5 +1,5 @@
 // What survives a page reload: the guest's identity per room, and the host's whole room.
-import type { GameConfig, GameState } from '@dono-da-rua/game-core';
+import type { BotLevel, GameConfig, GameState } from '@dono-da-rua/game-core';
 import type { Profile } from '../profile/types';
 import type { ChatMessage } from './protocol';
 
@@ -13,6 +13,7 @@ export interface SavedHostPlayer {
   token: string;
   profile: Profile;
   isHost: boolean;
+  bot?: BotLevel | null;
 }
 
 export interface SavedHostRoom {
@@ -22,6 +23,7 @@ export interface SavedHostRoom {
   config: GameConfig;
   game: GameState | null;
   chat: ChatMessage[];
+  takeoverSec?: number | null;
 }
 
 export interface KeyValueStore {

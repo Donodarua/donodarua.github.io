@@ -1,5 +1,5 @@
 // Messages exchanged between the host and the guests.
-import type { ActionBody, GameConfig, GameEvent, GameState } from '@dono-da-rua/game-core';
+import type { ActionBody, BotLevel, GameConfig, GameEvent, GameState } from '@dono-da-rua/game-core';
 import type { Profile } from '../profile/types';
 
 export const HEARTBEAT_INTERVAL_MS = 3_000;
@@ -11,6 +11,12 @@ export const REACTIONS = ['😂', '👏', '😱', '😡', '🤑', '😭', '🔥'
 export const REACTION_COOLDOWN_MS = 800;
 /** How long a reaction stays on screen. */
 export const REACTION_SHOW_MS = 2_500;
+/** Seconds a dropped player has to come back before a bot plays for them (REGRAS.md 12.1). */
+export const DEFAULT_TAKEOVER_SEC = 60;
+/** Choices in the room menu; null = never, the game waits. */
+export const TAKEOVER_CHOICES: readonly (number | null)[] = [30, 60, 120, 300, null];
+
+export const BOT_LEVEL_LABEL: Record<BotLevel, string> = { easy: 'Fácil', medium: 'Médio', hard: 'Difícil' };
 
 export interface LobbyPlayer {
   id: string;
@@ -20,6 +26,12 @@ export interface LobbyPlayer {
   /** Peer id used for voice calls. */
   voiceId: string | null;
   inVoice: boolean;
+  /** Bot added by the host, with its level. null = a person. */
+  bot: BotLevel | null;
+  /** A person who dropped out of the game and is being played by a bot. */
+  substitute: boolean;
+  /** When the bot takes over a dropped person (time on this device's clock). */
+  takeoverAt: number | null;
 }
 
 export interface LobbyView {
@@ -27,6 +39,8 @@ export interface LobbyView {
   players: LobbyPlayer[];
   config: GameConfig;
   started: boolean;
+  /** Seconds before a bot plays for someone who dropped; null = never. */
+  takeoverSec: number | null;
 }
 
 export interface ChatMessage {

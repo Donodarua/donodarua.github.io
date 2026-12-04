@@ -56,12 +56,14 @@ export function PlayersBar({ state, myId, looks, pops, reactions, onPick }: Play
             <span className="flex min-w-0 flex-col leading-tight">
               <span className="truncate text-sm font-semibold">
                 {player.name}
+                {look?.bot && <span title="Bot"> 🤖</span>}
                 {player.id === myId && <span className="font-normal text-stone-400"> (você)</span>}
               </span>
               <span className="text-xs text-stone-300">
                 {player.bankrupt ? 'faliu' : money(player.cash)}
                 {player.inJail && ' · 🔒'}
-                {look && !look.online && !player.bankrupt && ' · 📴'}
+                {look?.substitute && !player.bankrupt && ' · 🤖 bot'}
+                {look && !look.online && !look.substitute && !player.bankrupt && ' · 📴'}
               </span>
             </span>
             {pops

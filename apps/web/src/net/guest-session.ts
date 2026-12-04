@@ -1,7 +1,7 @@
 // A guest only sends actions; the host answers with the new state.
 import type { ActionBody } from '@dono-da-rua/game-core';
 import type { Profile } from '../profile/types';
-import { HOST_LOST_AFTER_MS, isHostMessage, type GuestMessage, type HostMessage } from './protocol';
+import { HOST_LOST_AFTER_MS, isHostMessage, type GuestMessage, type HostMessage, type LobbyView } from './protocol';
 import { hostPeerId } from './room-code';
 import { appendLog, appendReaction, ViewStore, type Session, type SessionView } from './session';
 import { loadIdentity, saveIdentity, type KeyValueStore } from './storage';
@@ -27,6 +27,8 @@ export class GuestSession extends ViewStore<SessionView> implements Session {
   private achievements: string[];
   private connection: Connection | null = null;
   private lastPing = 0;
+  /** Host clock minus this device's clock, from the last ping. */
+  private clockOffset = 0;
   private attempts = 0;
   private watchdog: ReturnType<typeof setInterval> | null = null;
   private retry: ReturnType<typeof setTimeout> | null = null;
@@ -145,10 +147,10 @@ export class GuestSession extends ViewStore<SessionView> implements Session {
       case 'lobby':
         // The host closed a finished game: back to the waiting room.
         if (!message.lobby.started && this.getView().game) {
-          this.update({ lobby: message.lobby, game: null, log: [] });
+          this.update({ lobby: this.localLobby(message.lobby), game: null, log: [] });
           return;
         }
-        this.update({ lobby: message.lobby });
+        this.update({ lobby: this.localLobby(message.lobby) });
         return;
       case 'state':
         this.update({ game: message.state, ...appendLog(this.getView(), message.events) });
@@ -167,12 +169,23 @@ export class GuestSession extends ViewStore<SessionView> implements Session {
         return;
       case 'ping':
         this.lastPing = this.now();
+        if (typeof message.at === 'number') this.clockOffset = message.at - this.lastPing;
         return;
       case 'rejected':
         this.update({ status: 'rejected', notice: message.message });
         this.stop();
         return;
     }
+  }
+
+  /** Converts the host's takeover deadlines to this device's clock. */
+  private localLobby(lobby: LobbyView): LobbyView {
+    return {
+      ...lobby,
+      players: lobby.players.map((p) =>
+        typeof p.takeoverAt === 'number' ? { ...p, takeoverAt: p.takeoverAt - this.clockOffset } : p,
+      ),
+    };
   }
 
   private checkHost(): void {

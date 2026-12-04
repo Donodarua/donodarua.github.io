@@ -1,5 +1,5 @@
 // What the UI sees of a room, for both the host and the guests.
-import type { ActionBody, GameEvent, GameState } from '@dono-da-rua/game-core';
+import type { ActionBody, BotLevel, GameEvent, GameState } from '@dono-da-rua/game-core';
 import type { ConfigOverrides } from '@dono-da-rua/game-core';
 import type { Profile } from '../profile/types';
 import type { ChatMessage, LobbyView, Reaction } from './protocol';
@@ -46,6 +46,10 @@ export interface Session {
 
 export interface HostControls {
   updateConfig(overrides: ConfigOverrides): void;
+  addBot(level: BotLevel): void;
+  removeBot(playerId: string): void;
+  setBotLevel(playerId: string, level: BotLevel): void;
+  setTakeover(seconds: number | null): void;
   startGame(): void;
   backToLobby(): void;
 }
