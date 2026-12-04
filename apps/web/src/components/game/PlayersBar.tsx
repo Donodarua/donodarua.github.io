@@ -16,7 +16,7 @@ interface PlayersBarProps {
 export function PlayersBar({ state, myId, looks, pops, onPick }: PlayersBarProps) {
   const current = state.players[state.currentPlayer]?.id;
   return (
-    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pt-6 pb-1">
+    <div className="-mx-2 flex gap-2 overflow-x-auto px-2 pt-5 pb-1 sm:-mx-4 sm:px-4">
       {state.players.map((player) => {
         const look = looks.get(player.id);
         const isCurrent = player.id === current && state.status === 'playing';

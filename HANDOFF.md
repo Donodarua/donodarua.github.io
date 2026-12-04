@@ -157,3 +157,22 @@ Fase 4B: extras do perfil.
 Na Fase 5 (bot), incluir o bot substituto (`REGRAS.md` 12.1): quem cair e não voltar em 60 s passa a ser jogado por um bot médio, e retoma o controle quando reconectar. Até lá, o jogo só espera a pessoa voltar.
 
 Ideia para depois: um servidor para guardar perfis e estatísticas na nuvem. Por enquanto, tudo fica no localStorage do navegador.
+
+## Sessão 6 — 2026-12-04 — Ajustes da Fase 4A pedidos depois de jogar
+
+### O que foi feito
+- Visual: fonte Fredoka na interface, Barlow Condensed nas casas, casas creme com moldura verde-escura, faixa da cor do dono na borda externa, peões maiores com contorno e brilho em quem está na vez.
+- Celular: o tabuleiro estica na vertical (até 1,6× a largura) para usar a altura livre (`useBoardHeight` em `Board.tsx`). O zoom agora considera largura e altura.
+- Centro do tabuleiro: cidade animada (`CityScene.tsx`), com estrelas, janelas piscando, nuvens e carros, tudo em CSS e SVG. O painel da vez fica num cartão por cima.
+- Dados 3D (cubos em CSS): sobem, giram e caem no valor. `DICE_MS` passou para 950 ms.
+- "Encerrar a vez" passa sozinho em 3 s. Dá para desligar no próprio painel (`game/prefs.ts`, salvo por aparelho). A contagem pausa com uma folha aberta.
+- "Minhas" virou "Propriedades": botões em verde quando o motor aceita a ação, em vermelho apagado quando não (o toque mostra o motivo), e um selo "grupo completo" ou "faltam N para construir".
+- Celular: caixa com os 3 últimos acontecimentos ao vivo embaixo do tabuleiro (`EventFeed.tsx`). O toque abre o histórico.
+- Sons: som de dados sintetizado novo. Arquivos em `apps/web/src/assets/sounds/` substituem os sons sintetizados pelo nome (ver o LEIA-ME da pasta). `music*.mp3` vira trilha de fundo, com botão 🎵 no topo (aparece só se houver música).
+
+### Observações
+- `backdrop-blur` em cima do tabuleiro fez o Chrome desenhar o tabuleiro por cima das folhas. Não usar `backdrop-filter` dentro do tabuleiro.
+
+### Próximo passo
+- Receber os arquivos de som e música do usuário e colocá-los na pasta de sons.
+- Depois, a Fase 4B.

@@ -26,21 +26,37 @@ interface PropertiesSheetProps {
 }
 
 /** Owned spaces in board order, grouped: each color group, then metro lines, then companies. */
-function grouped(state: GameState, owner: string): { key: string; color: string; label: string; spaces: number[] }[] {
+interface Group {
+  key: string;
+  color: string;
+  label: string;
+  /** For color groups: how many spaces are still missing to own the whole group. */
+  missing: number | null;
+  spaces: number[];
+}
+
+function grouped(state: GameState, owner: string): Group[] {
   const mine = new Set(ownedSpaces(state, owner));
-  const groups = new Map<string, { key: string; color: string; label: string; spaces: number[] }>();
+  const groups = new Map<string, Group>();
   state.ruleset.board.spaces.forEach((space, index) => {
     if (!mine.has(index)) return;
     const key = space.kind === 'property' ? space.group : space.kind;
     if (!groups.has(key)) {
-      const total = space.kind === 'property' ? groupSpaces(state, space.group).length : 0;
+      const all = space.kind === 'property' ? groupSpaces(state, space.group) : [];
+      const have = all.filter((i) => mine.has(i)).length;
       const label =
         space.kind === 'property'
-          ? `${GROUP_LABELS[key] ?? key} · ${[...mine].filter((i) => groupSpaces(state, space.group).includes(i)).length}/${total}`
+          ? `${GROUP_LABELS[key] ?? key} · ${have}/${all.length}`
           : space.kind === 'transit'
             ? 'Metrô'
             : 'Companhias';
-      groups.set(key, { key, color: space.kind === 'property' ? groupColor(space.group) : '#78716c', label, spaces: [] });
+      groups.set(key, {
+        key,
+        color: space.kind === 'property' ? groupColor(space.group) : '#78716c',
+        label,
+        missing: space.kind === 'property' ? all.length - have : null,
+        spaces: [],
+      });
     }
     groups.get(key)?.spaces.push(index);
   });
@@ -84,6 +100,16 @@ export function PropertiesSheet({ state, myId, ownerId, looks, act, onClose }: P
           {owner.jailFreeCards.length > 0 && <span>🃏 {owner.jailFreeCards.length} carta(s) de saída livre</span>}
         </div>
 
+        {mine && groups.length > 0 && (
+          <p className="flex flex-wrap gap-x-3 text-xs text-stone-400">
+            <span>
+              <span className="text-emerald-400">●</span> dá para fazer agora
+            </span>
+            <span>
+              <span className="text-red-400">●</span> ainda não (toque para ver o motivo)
+            </span>
+          </p>
+        )}
         {groups.length === 0 && <p className="text-center text-stone-400">Nenhuma propriedade ainda.</p>}
 
         {groups.map((group) => (
@@ -91,6 +117,12 @@ export function PropertiesSheet({ state, myId, ownerId, looks, act, onClose }: P
             <h3 className="flex items-center gap-2 text-xs font-bold tracking-wide text-stone-400 uppercase">
               <span className="h-3 w-3 rounded" style={{ background: group.color }} />
               {group.label}
+              {group.missing === 0 && <span className="rounded bg-emerald-900/70 px-1.5 text-emerald-300 normal-case">✓ grupo completo</span>}
+              {group.missing !== null && group.missing > 0 && (
+                <span className="rounded bg-red-950/70 px-1.5 text-red-300 normal-case">
+                  falta{group.missing > 1 ? 'm' : ''} {group.missing} para construir
+                </span>
+              )}
             </h3>
             {group.spaces.map((index) => {
               const space = state.ruleset.board.spaces[index];
@@ -116,21 +148,21 @@ export function PropertiesSheet({ state, myId, ownerId, looks, act, onClose }: P
                   {mine && (
                     <div className="mt-2 flex flex-wrap gap-2">
                       {space.kind === 'property' && prop.level < 5 && !prop.mortgaged && (
-                        <Small onClick={() => tryAct(index, { type: 'build', space: index })}>
+                        <Small blocked={whyNot(state, myId, { type: 'build', space: index }) !== null} onClick={() => tryAct(index, { type: 'build', space: index })}>
                           {prop.level === 4 ? 'Hotel' : 'Construir'} ({money(space.buildCost)})
                         </Small>
                       )}
                       {space.kind === 'property' && prop.level > 0 && (
-                        <Small onClick={() => tryAct(index, { type: 'sellBuilding', space: index })}>
+                        <Small blocked={whyNot(state, myId, { type: 'sellBuilding', space: index }) !== null} onClick={() => tryAct(index, { type: 'sellBuilding', space: index })}>
                           Vender construção (+{money(Math.floor(space.buildCost / 2))})
                         </Small>
                       )}
                       {prop.mortgaged ? (
-                        <Small onClick={() => tryAct(index, { type: 'unmortgage', space: index })}>
+                        <Small blocked={whyNot(state, myId, { type: 'unmortgage', space: index }) !== null} onClick={() => tryAct(index, { type: 'unmortgage', space: index })}>
                           Desfazer hipoteca ({money(unmortgageCost(space.price))})
                         </Small>
                       ) : (
-                        <Small onClick={() => tryAct(index, { type: 'mortgage', space: index })}>
+                        <Small blocked={whyNot(state, myId, { type: 'mortgage', space: index }) !== null} onClick={() => tryAct(index, { type: 'mortgage', space: index })}>
                           Hipotecar (+{money(mortgageValue(space.price))})
                         </Small>
                       )}
@@ -147,9 +179,16 @@ export function PropertiesSheet({ state, myId, ownerId, looks, act, onClose }: P
   );
 }
 
-function Small({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+/** Green when the engine would accept the action now; muted red when not (tap shows why). */
+function Small({ children, onClick, blocked }: { children: ReactNode; onClick: () => void; blocked: boolean }) {
   return (
-    <button type="button" onClick={onClick} className="min-h-10 rounded-lg bg-stone-700 px-3 text-sm active:scale-[0.98]">
+    <button
+      type="button"
+      onClick={onClick}
+      className={`min-h-10 rounded-lg px-3 text-sm active:scale-[0.98] ${
+        blocked ? 'bg-red-950/40 text-red-300/60 ring-1 ring-red-900/50' : 'bg-emerald-600 font-semibold text-white shadow'
+      }`}
+    >
       {children}
     </button>
   );

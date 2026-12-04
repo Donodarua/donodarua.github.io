@@ -1,5 +1,8 @@
-// Short game sounds synthesized with Web Audio: no audio files, nothing to download.
-// Browsers only allow audio after a user gesture, so the context is created lazily.
+// Game sounds and background music.
+// Effects: if a file named after the sound is in src/assets/sounds (dice.mp3, coin-2.ogg, ...)
+// it is used; otherwise the sound is synthesized with Web Audio. Files named music*.mp3 are the
+// background music. Browsers only allow audio after a user gesture, so everything starts lazily.
+import { createPref } from './prefs';
 
 export type SoundName =
   | 'dice'
@@ -54,9 +57,108 @@ function audio(): AudioContext | null {
   return ctx;
 }
 
+// ---- Sound files -------------------------------------------------------------------------
+
+const FILES = import.meta.glob('../assets/sounds/*.{mp3,ogg,wav,m4a}', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
+
+/** "../assets/sounds/dice-2.mp3" -> "dice". */
+function baseName(path: string): string {
+  const file = path.split('/').pop() ?? '';
+  return file.replace(/\.[a-z0-9]+$/i, '').replace(/[-_ ]?\d+$/, '').toLowerCase();
+}
+
+const effectUrls = new Map<string, string[]>();
+const musicUrls: string[] = [];
+for (const [path, url] of Object.entries(FILES).sort(([a], [b]) => a.localeCompare(b))) {
+  const name = baseName(path);
+  if (name.startsWith('music') || name.startsWith('musica') || name.startsWith('trilha')) musicUrls.push(url);
+  else effectUrls.set(name, [...(effectUrls.get(name) ?? []), url]);
+}
+
+const buffers = new Map<string, AudioBuffer[]>();
+let loading = false;
+
+function loadEffects(ac: AudioContext): void {
+  if (loading) return;
+  loading = true;
+  for (const [name, urls] of effectUrls) {
+    for (const url of urls) {
+      fetch(url)
+        .then((r) => r.arrayBuffer())
+        .then((data) => ac.decodeAudioData(data))
+        .then((buffer) => buffers.set(name, [...(buffers.get(name) ?? []), buffer]))
+        .catch(() => undefined);
+    }
+  }
+}
+
+function playFile(name: SoundName): boolean {
+  const list = buffers.get(name);
+  const ac = ctx;
+  if (!list || list.length === 0 || !ac) return false;
+  const src = ac.createBufferSource();
+  src.buffer = list[Math.floor(Math.random() * list.length)] ?? null;
+  const amp = ac.createGain();
+  amp.gain.value = 0.8;
+  src.connect(amp).connect(ac.destination);
+  src.start();
+  return true;
+}
+
+// ---- Background music ----------------------------------------------------------------------
+
+export const hasMusic = musicUrls.length > 0;
+/** Music on/off, separate from the effects. */
+export const musicOn = createPref('music', true);
+const MUSIC_VOLUME = 0.22;
+
+let player: HTMLAudioElement | null = null;
+let track = 0;
+let wanted = false;
+
+function syncMusic(): void {
+  if (!hasMusic || typeof Audio === 'undefined') return;
+  const play = wanted && musicOn.get();
+  if (!play) {
+    player?.pause();
+    return;
+  }
+  if (!player) {
+    player = new Audio();
+    player.volume = MUSIC_VOLUME;
+    player.loop = musicUrls.length === 1;
+    player.addEventListener('ended', () => {
+      track = (track + 1) % musicUrls.length;
+      if (player) {
+        player.src = musicUrls[track] ?? '';
+        void player.play().catch(() => undefined);
+      }
+    });
+    track = Math.floor(Math.random() * musicUrls.length);
+    player.src = musicUrls[track] ?? '';
+  }
+  // Fails until the first tap; unlockAudio() calls this again.
+  void player.play().catch(() => undefined);
+}
+musicOn.subscribe(syncMusic);
+
+/** Background music plays while a game screen is open. */
+export function setMusicWanted(value: boolean): void {
+  wanted = value;
+  syncMusic();
+}
+
 /** Call from a click/tap handler so later sounds are allowed to play. */
 export function unlockAudio(): void {
-  if (!muted) audio();
+  if (!muted) {
+    const ac = audio();
+    if (ac) loadEffects(ac);
+  }
+  if (wanted && musicOn.get() && player?.paused !== false) syncMusic();
 }
 
 interface Tone {
@@ -90,25 +192,45 @@ function play(tones: Tone[]): void {
   }
 }
 
-function noise(at: number, dur: number, gain = 0.12): void {
+function noise(at: number, dur: number, gain = 0.12, band?: { freq: number; q: number }): void {
   const ac = audio();
   if (!ac) return;
-  const length = Math.floor(ac.sampleRate * dur);
+  const length = Math.max(1, Math.floor(ac.sampleRate * dur));
   const buffer = ac.createBuffer(1, length, ac.sampleRate);
   const data = buffer.getChannelData(0);
-  for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+  // Sharp attack, fast exponential decay: sounds like a hit rather than a hiss.
+  for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 3);
   const src = ac.createBufferSource();
   const amp = ac.createGain();
   amp.gain.value = gain;
   src.buffer = buffer;
-  src.connect(amp).connect(ac.destination);
+  if (band) {
+    const filter = ac.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = band.freq;
+    filter.Q.value = band.q;
+    src.connect(filter).connect(amp).connect(ac.destination);
+  } else {
+    src.connect(amp).connect(ac.destination);
+  }
   src.start(ac.currentTime + at);
 }
 
+/** Two dice shaken and thrown: clicks between the dice, then bounces that get closer and softer. */
+function diceSound(): void {
+  const hits = [0, 0.05, 0.09, 0.16, 0.3, 0.42, 0.51, 0.58, 0.63, 0.67, 0.7];
+  hits.forEach((t, i) => {
+    const fade = 1 - i / (hits.length + 2);
+    for (const offset of [0, 0.018 + Math.random() * 0.02]) {
+      const at = t + offset + Math.random() * 0.01;
+      noise(at, 0.035, 0.5 * fade, { freq: 2400 + Math.random() * 2200, q: 4 });
+      if (i >= 4) play([{ freq: 180 + Math.random() * 60, at, dur: 0.05, type: 'sine', gain: 0.12 * fade }]);
+    }
+  });
+}
+
 const SOUNDS: Record<SoundName, () => void> = {
-  dice: () => {
-    for (let i = 0; i < 6; i++) noise(i * 0.09, 0.04, 0.18);
-  },
+  dice: diceSound,
   step: () => play([{ freq: 520, at: 0, dur: 0.05, type: 'triangle', gain: 0.06 }]),
   coin: () =>
     play([
@@ -157,6 +279,7 @@ const SOUNDS: Record<SoundName, () => void> = {
 export function playSound(name: SoundName): void {
   if (muted) return;
   try {
+    if (playFile(name)) return;
     SOUNDS[name]();
   } catch {
     // Audio is a nice-to-have: never let it break the game.

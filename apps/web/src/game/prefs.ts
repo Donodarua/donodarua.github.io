@@ -1,0 +1,44 @@
+// Small per-device preferences saved in localStorage, readable from React with useSyncExternalStore.
+import { useSyncExternalStore } from 'react';
+
+export interface Pref<T> {
+  get: () => T;
+  set: (value: T) => void;
+  subscribe: (listener: () => void) => () => void;
+}
+
+export function createPref<T>(key: string, fallback: T): Pref<T> {
+  const storageKey = `dono-da-rua:${key}`;
+  let value = fallback;
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (raw !== null) value = JSON.parse(raw) as T;
+  } catch {
+    // No storage (private mode) or bad data: use the default.
+  }
+  const listeners = new Set<() => void>();
+  return {
+    get: () => value,
+    set: (next) => {
+      value = next;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        // Not remembered, but still applied for this visit.
+      }
+      listeners.forEach((l) => l());
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
+export function usePref<T>(pref: Pref<T>): T {
+  return useSyncExternalStore(pref.subscribe, pref.get);
+}
+
+/** End the turn by itself a few seconds after there is nothing left to do. */
+export const autoEndTurn = createPref('auto-end-turn', true);
+export const AUTO_END_SECONDS = 3;

@@ -6,6 +6,7 @@ import { Board } from '../components/board/Board';
 import { CenterPanel, type GameSheet } from '../components/board/CenterPanel';
 import { SpaceSheet } from '../components/board/SpaceSheet';
 import { AuctionSheet } from '../components/game/AuctionSheet';
+import { EventFeed } from '../components/game/EventFeed';
 import { GameInfoSheet } from '../components/game/GameInfoSheet';
 import { GameOver } from '../components/game/GameOver';
 import { OvertimeBanner, OvertimeVote } from '../components/game/Overtime';
@@ -13,11 +14,14 @@ import { PlayersBar } from '../components/game/PlayersBar';
 import { PropertiesSheet } from '../components/game/PropertiesSheet';
 import { TradeSheet } from '../components/game/TradeSheet';
 import { playerLooks } from '../game/players';
-import { unlockAudio } from '../game/sound';
+import { setMusicWanted, unlockAudio } from '../game/sound';
 import { describeEvent } from '../game/text';
 import { useAnimatedGame } from '../hooks/useAnimatedGame';
 import type { HostSession } from '../net/host-session';
 import type { Session, SessionView } from '../net/session';
+
+/** Space kept free under the board on a phone: event feed, gaps and the bottom bar. */
+const BOTTOM_RESERVE = 64 + 12 + 72 + 12;
 
 interface GameProps {
   view: SessionView;
@@ -35,6 +39,11 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
   const anim = useAnimatedGame(view);
   const [space, setSpace] = useState<number | null>(null);
   const [owner, setOwner] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMusicWanted(true);
+    return () => setMusicWanted(false);
+  }, []);
 
   const act = (body: ActionBody) => {
     unlockAudio();
@@ -88,9 +97,25 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
             ⚠️ {view.error} <span className="text-red-400">(tocar para fechar)</span>
           </button>
         )}
-        <Board state={state} looks={looks} positions={anim.positions} highlight={space} onSpaceTap={setSpace}>
-          <CenterPanel state={state} myId={myId} looks={looks} anim={anim} act={act} openSheet={setSheet} />
+        <Board
+          state={state}
+          looks={looks}
+          positions={anim.positions}
+          highlight={space}
+          onSpaceTap={setSpace}
+          reserve={BOTTOM_RESERVE}
+        >
+          <CenterPanel
+            state={state}
+            myId={myId}
+            looks={looks}
+            anim={anim}
+            act={act}
+            openSheet={setSheet}
+            paused={sheet !== null || space !== null}
+          />
         </Board>
+        <EventFeed state={state} log={view.log} logSeq={view.logSeq} onOpen={() => setSheet('log')} />
       </div>
 
       <aside className="hidden flex-col gap-1 lg:flex">

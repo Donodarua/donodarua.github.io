@@ -1,6 +1,7 @@
 // Middle of the board: whose turn it is, the dice, the drawn card and the main action buttons.
 import { debtsOf, getPhase, liquidationValue, type ActionBody, type GameState } from '@dono-da-rua/game-core';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AUTO_END_SECONDS, autoEndTurn, usePref } from '../../game/prefs';
 import type { PlayerLook } from '../../game/players';
 import { money, playerName, spaceName } from '../../game/text';
 import type { AnimatedView } from '../../hooks/useAnimatedGame';
@@ -16,6 +17,8 @@ interface CenterPanelProps {
   anim: AnimatedView;
   act: (body: ActionBody) => void;
   openSheet: (sheet: GameSheet) => void;
+  /** A sheet is open over the board: hold the automatic end of turn. */
+  paused: boolean;
 }
 
 function Big({ children, onClick, tone = 'default' }: { children: ReactNode; onClick: () => void; tone?: 'primary' | 'default' | 'danger' }) {
@@ -32,7 +35,7 @@ function Big({ children, onClick, tone = 'default' }: { children: ReactNode; onC
   );
 }
 
-export function CenterPanel({ state, myId, looks, anim, act, openSheet }: CenterPanelProps) {
+export function CenterPanel({ state, myId, looks, anim, act, openSheet, paused }: CenterPanelProps) {
   if (anim.card) return <CardReveal state={state} card={anim.card} looks={looks} onClose={anim.dismissCard} />;
 
   const phase = getPhase(state);
@@ -119,13 +122,17 @@ export function CenterPanel({ state, myId, looks, anim, act, openSheet }: Center
       break;
     case 'awaitingEndTurn':
       status = myTurn ? 'Algo mais antes de passar a vez?' : `Vez de ${current?.name ?? '?'}`;
-      if (myTurn && ready) buttons.push(<Big key="end" tone="primary" onClick={() => act({ type: 'endTurn' })}>Encerrar a vez</Big>);
+      if (myTurn && ready) buttons.push(<EndTurn key="end" paused={paused} onEnd={() => act({ type: 'endTurn' })} />);
       break;
   }
 
   return (
-    <div data-no-zoom className="flex w-full flex-col items-center gap-[2.2cqw] text-center">
-      <span className="text-[2.8cqw] text-stone-400">
+    <div
+      data-no-zoom
+      className="flex max-w-[66cqw] min-w-[52cqw] flex-col items-center gap-[2cqw] rounded-[3cqw] bg-[#120e20]/80 px-[4cqw] py-[3cqw] text-center shadow-xl ring-1 ring-white/10"
+    >
+      <span className="font-['Bungee'] text-[3.2cqw] tracking-wide text-amber-300 drop-shadow">Dono da Rua</span>
+      <span className="text-[2.8cqw] text-stone-300">
         Rodada {state.round}
         {state.overtime.status === 'active' && <span className="font-bold text-red-400"> · ⏱️ Hora Extra</span>}
       </span>
@@ -144,12 +151,56 @@ export function CenterPanel({ state, myId, looks, anim, act, openSheet }: Center
       {anim.dice && <Dice values={anim.dice.values} rolling={anim.dice.rolling} />}
       {status && <p className="max-w-[60cqw] text-[3.4cqw] leading-tight text-stone-200">{status}</p>}
       {buttons.length > 0 && <div className="flex flex-wrap justify-center gap-[2cqw]">{buttons}</div>}
+      {myTurn && ready && phase === 'awaitingEndTurn' && <AutoEndToggle />}
       {myTurn && ready && (phase === 'awaitingRoll' || phase === 'awaitingEndTurn') && (
         <button type="button" onClick={() => openSheet('trade')} className="text-[3cqw] text-amber-300 underline">
           🤝 Negociar com alguém
         </button>
       )}
     </div>
+  );
+}
+
+/** "Encerrar a vez" with a short countdown that ends the turn by itself (if enabled). */
+function EndTurn({ paused, onEnd }: { paused: boolean; onEnd: () => void }) {
+  const auto = usePref(autoEndTurn);
+  const [left, setLeft] = useState(AUTO_END_SECONDS);
+  const fired = useRef(false);
+  const counting = auto && !paused;
+
+  useEffect(() => {
+    setLeft(AUTO_END_SECONDS);
+    if (!counting) return;
+    const id = window.setInterval(() => setLeft((l) => l - 1), 1000);
+    return () => clearInterval(id);
+  }, [counting]);
+
+  useEffect(() => {
+    if (counting && left <= 0 && !fired.current) {
+      fired.current = true;
+      onEnd();
+    }
+  }, [counting, left, onEnd]);
+
+  return (
+    <Big tone="primary" onClick={onEnd}>
+      Encerrar a vez{counting && <span className="ml-[1.5cqw] tabular-nums opacity-70">{Math.max(left, 0)}</span>}
+    </Big>
+  );
+}
+
+function AutoEndToggle() {
+  const auto = usePref(autoEndTurn);
+  return (
+    <label className="flex items-center gap-[1.5cqw] text-[2.8cqw] text-stone-300">
+      <input
+        type="checkbox"
+        checked={auto}
+        onChange={(e) => autoEndTurn.set(e.target.checked)}
+        className="h-[3.4cqw] w-[3.4cqw] accent-amber-400"
+      />
+      Passar a vez sozinho em {AUTO_END_SECONDS} s
+    </label>
   );
 }
 

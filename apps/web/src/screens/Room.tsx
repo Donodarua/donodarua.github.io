@@ -2,7 +2,8 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import type { GameSheet } from '../components/board/CenterPanel';
 import { ChatPanel } from '../components/Chat';
 import { VoiceControls } from '../components/VoiceControls';
-import { isMuted, setMuted, subscribeMuted, unlockAudio } from '../game/sound';
+import { usePref } from '../game/prefs';
+import { hasMusic, isMuted, musicOn, setMuted, subscribeMuted, unlockAudio } from '../game/sound';
 import { useSession } from '../hooks/useSession';
 import type { HostSession } from '../net/host-session';
 import type { PeerTransport } from '../net/peer-transport';
@@ -42,6 +43,7 @@ export function Room({ session, host, transport, onLeave, onEditProfile }: RoomP
   const [sheet, setSheetState] = useState<GameSheet | null>(null);
   const [seen, setSeen] = useState(0);
   const muted = useSyncExternalStore(subscribeMuted, isMuted);
+  const music = usePref(musicOn);
   useEffect(() => {
     if (chatOpen) setSeen(view.chat.length);
   }, [chatOpen, view.chat.length]);
@@ -81,7 +83,7 @@ export function Room({ session, host, transport, onLeave, onEditProfile }: RoomP
     const toggle = (s: GameSheet) => setSheet(sheet === s ? null : s);
     nav = (
       <>
-        <NavButton icon="🏠" label="Minhas" active={sheet === 'properties'} onClick={() => toggle('properties')} />
+        <NavButton icon="🏠" label="Propriedades" active={sheet === 'properties'} onClick={() => toggle('properties')} />
         <NavButton icon="🤝" label="Negociar" active={sheet === 'trade'} onClick={() => toggle('trade')} />
         <NavButton icon="📜" label="Partida" active={sheet === 'log'} onClick={() => toggle('log')} />
         <NavButton icon="💬" label="Chat" active={chatOpen} badge={unread} onClick={toggleChat} />
@@ -102,7 +104,7 @@ export function Room({ session, host, transport, onLeave, onEditProfile }: RoomP
 
   return (
     <main
-      className={`mx-auto flex min-h-dvh w-full flex-col gap-3 px-4 pt-3 pb-24 ${inGame ? 'max-w-lg lg:max-w-6xl' : 'max-w-lg'}`}
+      className={`mx-auto flex min-h-dvh w-full flex-col gap-3 pt-3 pb-24 ${inGame ? 'max-w-lg px-2 sm:px-4 lg:max-w-6xl' : 'max-w-lg px-4'}`}
       onPointerDown={unlockAudio}
     >
       <header className="flex items-center justify-between gap-2">
@@ -111,6 +113,17 @@ export function Room({ session, host, transport, onLeave, onEditProfile }: RoomP
         </button>
         <span className="font-mono text-sm text-stone-400">Sala {view.code}</span>
         <span className="flex items-center">
+          {hasMusic && inGame && (
+            <button
+              type="button"
+              onClick={() => musicOn.set(!music)}
+              className={`min-h-11 rounded-xl px-2 text-lg ${music ? '' : 'opacity-40'}`}
+              aria-label={music ? 'Desligar a música' : 'Ligar a música'}
+              title={music ? 'Música ligada' : 'Música desligada'}
+            >
+              🎵
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setMuted(!muted)}

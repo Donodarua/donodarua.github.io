@@ -23,14 +23,18 @@ export interface ZoomState {
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 /** Keeps the zoomed content covering the viewport (no empty borders). */
-function clampPan(z: ZoomState, size: number): ZoomState {
+function clampPan(z: ZoomState, size: Size): ZoomState {
   const scale = clamp(z.scale, MIN_SCALE, MAX_SCALE);
-  const min = size - size * scale;
-  return { scale, x: clamp(z.x, min, 0), y: clamp(z.y, min, 0) };
+  return { scale, x: clamp(z.x, size.w - size.w * scale, 0), y: clamp(z.y, size.h - size.h * scale, 0) };
+}
+
+interface Size {
+  w: number;
+  h: number;
 }
 
 /** Zoom around a point (px, py) given in viewport coordinates. */
-function zoomAt(z: ZoomState, scale: number, px: number, py: number, size: number): ZoomState {
+function zoomAt(z: ZoomState, scale: number, px: number, py: number, size: Size): ZoomState {
   const next = clamp(scale, MIN_SCALE, MAX_SCALE);
   const ratio = next / z.scale;
   return clampPan({ scale: next, x: px - (px - z.x) * ratio, y: py - (py - z.y) * ratio }, size);
@@ -51,7 +55,7 @@ export function usePinchZoom() {
 
   const local = (e: { clientX: number; clientY: number }) => {
     const rect = box.current?.getBoundingClientRect();
-    return { x: e.clientX - (rect?.left ?? 0), y: e.clientY - (rect?.top ?? 0), size: rect?.width ?? 1 };
+    return { x: e.clientX - (rect?.left ?? 0), y: e.clientY - (rect?.top ?? 0), size: { w: rect?.width ?? 1, h: rect?.height ?? 1 } };
   };
 
   const onPointerDown = useCallback((e: ReactPointerEvent) => {
@@ -114,8 +118,9 @@ export function usePinchZoom() {
   }, []);
 
   const step = useCallback((factor: number) => {
-    const size = box.current?.getBoundingClientRect().width ?? 1;
-    setZoom((z) => zoomAt(z, z.scale * factor, size / 2, size / 2, size));
+    const rect = box.current?.getBoundingClientRect();
+    const size = { w: rect?.width ?? 1, h: rect?.height ?? 1 };
+    setZoom((z) => zoomAt(z, z.scale * factor, size.w / 2, size.h / 2, size));
   }, []);
 
   const reset = useCallback(() => setZoom({ scale: 1, x: 0, y: 0 }), []);

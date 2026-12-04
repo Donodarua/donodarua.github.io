@@ -3,7 +3,7 @@
 import type { DeckKind, GameEvent } from '@dono-da-rua/game-core';
 import type { SoundName } from './sound';
 
-export const DICE_MS = 700;
+export const DICE_MS = 950;
 export const HOP_MS = 120;
 export const JUMP_MS = 250;
 /** Longest a batch may take; pawn hops are sped up to fit. */

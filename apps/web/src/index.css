@@ -1,21 +1,24 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Baloo 2', system-ui, sans-serif;
+  --font-sans: 'Fredoka', 'Baloo 2', system-ui, sans-serif;
+  --font-board: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
   --animate-sheet-up: sheet-up 180ms ease-out;
-  --animate-dice-spin: dice-spin 120ms linear infinite;
   --animate-pop-up: pop-up 1400ms ease-out forwards;
   --animate-card-in: card-in 260ms ease-out;
+  --animate-dice-toss: dice-toss 900ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  --animate-dice-toss-b: dice-toss-b 900ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  --animate-twinkle: twinkle 3s ease-in-out infinite;
+  --animate-drift: drift 40s linear infinite;
+  --animate-drive: drive 9s linear infinite;
+  --animate-drive-back: drive-back 12s linear infinite;
+  --animate-feed-in: feed-in 220ms ease-out;
+  --animate-turn-glow: turn-glow 1.6s ease-in-out infinite;
 
   @keyframes sheet-up {
     from {
       transform: translateY(24px);
       opacity: 0;
-    }
-  }
-  @keyframes dice-spin {
-    50% {
-      transform: rotate(12deg) scale(0.92);
     }
   }
   @keyframes pop-up {
@@ -37,6 +40,91 @@
       opacity: 0;
     }
   }
+  /* The dice are thrown up and land with a small bounce. */
+  @keyframes dice-toss {
+    0% {
+      transform: translateY(0) scale(0.9);
+    }
+    30% {
+      transform: translateY(-9cqw) scale(1.12);
+    }
+    62% {
+      transform: translateY(0) scale(1);
+    }
+    76% {
+      transform: translateY(-2cqw);
+    }
+    90%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes dice-toss-b {
+    0% {
+      transform: translateY(0) scale(0.9);
+    }
+    30% {
+      transform: translateY(-9cqw) scale(1.12);
+    }
+    62% {
+      transform: translateY(0) scale(1);
+    }
+    76% {
+      transform: translateY(-2cqw);
+    }
+    90%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes twinkle {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.25;
+    }
+  }
+  @keyframes drift {
+    from {
+      transform: translateX(-25cqw);
+    }
+    to {
+      transform: translateX(90cqw);
+    }
+  }
+  @keyframes drive {
+    from {
+      transform: translateX(-20cqw) scaleX(-1);
+    }
+    to {
+      transform: translateX(80cqw) scaleX(-1);
+    }
+  }
+  @keyframes drive-back {
+    from {
+      transform: translateX(80cqw);
+    }
+    to {
+      transform: translateX(-20cqw);
+    }
+  }
+  @keyframes feed-in {
+    from {
+      transform: translateY(8px);
+      opacity: 0;
+    }
+  }
+  @keyframes turn-glow {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0.5cqw rgba(251, 191, 36, 0.9);
+    }
+    50% {
+      box-shadow: 0 0 0 1.2cqw rgba(251, 191, 36, 0.35);
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -56,7 +144,9 @@ body,
 }
 
 body {
-  background-color: var(--color-stone-900);
+  background-color: #17141f;
+  background-image: radial-gradient(circle at 50% -10%, #3a2d4d 0%, #17141f 60%);
+  background-attachment: fixed;
   color: var(--color-stone-100);
   -webkit-tap-highlight-color: transparent;
 }
