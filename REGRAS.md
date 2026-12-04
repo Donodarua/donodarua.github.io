@@ -106,6 +106,21 @@ Além dessas regras, o anfitrião ajusta na criação da sala: o dinheiro inicia
 - Modo "como em casa": seguir o jogo físico que o grupo já joga, com **6 companhias** no tabuleiro (aluguel pelos dados) e sem estações de metrô.
 - O motor deve deixar o tabuleiro e as regras de aluguel vindos de dados configuráveis, para que novos modos não exijam reescrever as regras.
 
+## 17. Detalhes adotados no motor (a confirmar)
+Pontos que as seções acima não definiam. O motor segue o jogo clássico; qualquer um pode ser mudado.
+- **Leilão:** os lances são feitos em rodada, começando pelo jogador seguinte ao da vez; quem recusou a compra também participa. Cada um cobre o lance atual ou desiste; quem desiste sai do leilão. O último que sobrar leva. Se ninguém der lance, a casa fica sem dono.
+- **Construir** exige que nenhuma propriedade do grupo esteja hipotecada.
+- **Hipotecar e negociar** exigem que o grupo inteiro esteja sem construções.
+- **Na sua vez:** construir, vender construções, hipotecar e desfazer hipoteca só na própria vez. Exceção: quem está devendo pode vender e hipotecar para pagar.
+- **Prisão:** quem sai com dados iguais anda o valor dos dados, mas não joga de novo. A fiança pode ser paga antes de rolar os dados.
+- **Estações de metrô:** as hipotecadas também contam para o aluguel das outras.
+- **Falência com vários credores** (ex.: carta de pagar a cada jogador): tudo vai para o banco e as propriedades vão a leilão.
+- **Quem herda um imóvel hipotecado** na falência de outro jogador paga na hora os 10% de juros.
+- **Hora Extra:** as rodadas contam a partir da rodada em que ela foi aprovada. Com o padrão de 10, se for aprovada na rodada 5, o jogo termina quando a rodada 15 começar. A fiança dobra também quando é paga antes de rolar.
+- **Empate no patrimônio** (Hora Extra ou modo curto): a vitória é dividida.
+- **Parada Livre com acumulado:** recebe impostos, multas, cartas de pagar e fiança.
+- **Ordem dos jogadores:** a da sala. A tela de criação da sala pode sorteá-la.
+
 ---
 
 ## Anexo A. Casas do tabuleiro
