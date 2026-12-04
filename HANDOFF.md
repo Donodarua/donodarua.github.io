@@ -96,6 +96,12 @@
 - O estado inteiro da partida vai a todos a cada ação (poucos KB).
 - NoSleep.js ficou de fora: há um aviso quando o wake lock não é suportado.
 
+### Publicação
+- Repositório público: https://github.com/josedavidsoares59-stack/dono-da-rua
+- Site: https://josedavidsoares59-stack.github.io/dono-da-rua/
+- `.github/workflows/deploy.yml` publica a cada push na `main`, depois de typecheck, testes e build.
+- O GitHub CLI está instalado nesta máquina e logado na conta.
+
 ### Pendente
 - Testar a voz entre dois aparelhos reais (celular e computador), em redes diferentes.
 
