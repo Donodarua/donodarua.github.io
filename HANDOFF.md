@@ -48,7 +48,7 @@
   - regras: `turn.ts` (dados, prisão, fim de turno, limites de rodada), `movement.ts` (casas, aluguel, cartas), `property.ts` (compra, leilão, construção, hipoteca), `debt.ts` (dívidas e falência), `trade.ts` (negociação), `overtime.ts` (Hora Extra)
   - `getPhase(state)` diz o que o jogo está esperando: dívida, leilão, negociação, compra, rolar ou encerrar.
 - 98 testes em 9 arquivos, cobrindo cada regra. `pnpm typecheck`, `pnpm test` e `pnpm build` passam.
-- `REGRAS.md`, seção 17: detalhes que o motor precisou decidir. **O usuário ainda precisa confirmar.**
+- `REGRAS.md`, seção 17: detalhes que o motor precisou decidir. Confirmados pelo usuário.
 
 ### Decisões técnicas
 - O motor não altera o estado recebido: clona, aplica e devolve um novo.
@@ -58,5 +58,4 @@
 - Fila de leilões (`auctionQueue`): usada quando alguém recusa a compra e na falência para o banco.
 
 ### Próximo passo
-1. Confirmar com o usuário a seção 17 do `REGRAS.md`.
-2. Fase 3: conexão P2P com PeerJS, salas, reconexão, heartbeat, wake lock e chat de texto e voz.
+Fase 3: conexão P2P com PeerJS, salas, reconexão, heartbeat, wake lock e chat de texto e voz.

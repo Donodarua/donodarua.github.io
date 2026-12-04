@@ -106,8 +106,8 @@ Além dessas regras, o anfitrião ajusta na criação da sala: o dinheiro inicia
 - Modo "como em casa": seguir o jogo físico que o grupo já joga, com **6 companhias** no tabuleiro (aluguel pelos dados) e sem estações de metrô.
 - O motor deve deixar o tabuleiro e as regras de aluguel vindos de dados configuráveis, para que novos modos não exijam reescrever as regras.
 
-## 17. Detalhes adotados no motor (a confirmar)
-Pontos que as seções acima não definiam. O motor segue o jogo clássico; qualquer um pode ser mudado.
+## 17. Detalhes adotados no motor
+Pontos que as seções acima não definiam. O motor segue o jogo clássico. Confirmados pelo grupo em 2026-12-03.
 - **Leilão:** os lances são feitos em rodada, começando pelo jogador seguinte ao da vez; quem recusou a compra também participa. Cada um cobre o lance atual ou desiste; quem desiste sai do leilão. O último que sobrar leva. Se ninguém der lance, a casa fica sem dono.
 - **Construir** exige que nenhuma propriedade do grupo esteja hipotecada.
 - **Hipotecar e negociar** exigem que o grupo inteiro esteja sem construções.
