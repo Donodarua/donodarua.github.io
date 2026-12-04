@@ -57,5 +57,53 @@
 - Pagamento sem dinheiro vira dívida (`state.debts`) e trava o jogo até o devedor pagar ou falir. Isso vale também para quem não está na vez, como na carta de aniversário.
 - Fila de leilões (`auctionQueue`): usada quando alguém recusa a compra e na falência para o banco.
 
+## Sessão 4 — 2026-12-03 — Fase 3: conexão P2P, salas e chat concluídos
+
+### O que foi feito
+- `apps/web/src/profile`:
+  - perfil do jogador: apelido, foto (recortada para 128 px WebP) ou avatar, título, fonte e cor do nome, peão e cor;
+  - catálogo com raridade (comum, raro, épico, lendário) e `unlockedBy` para as conquistas da Fase 4;
+  - validação do perfil feita pelo anfitrião.
+- `apps/web/src/net`:
+  - protocolo de mensagens;
+  - código de sala com 6 caracteres;
+  - `Transport` abstrato: em memória para os testes, PeerJS para a rede real;
+  - `HostSession` e `GuestSession`:
+    - sala de espera, limite de 6 jogadores;
+    - reconexão pelo token salvo no navegador;
+    - o `playerId` de cada ação é sempre o da conexão;
+    - heartbeat a cada 3 s; o convidado mostra "anfitrião desconectado" após 10 s sem ping;
+    - chat com histórico de 100 mensagens;
+    - estado salvo no localStorage, para o anfitrião retomar a sala depois de recarregar.
+  - `voice.ts`: malha de áudio (quem tem o id menor liga).
+- Telas:
+  - Início, Meu perfil, Sala de espera (com o menu Configurar partida) e Partida de teste;
+  - painel de chat;
+  - controles de voz;
+  - aviso do wake lock.
+- Testes: 98 no `game-core` e 25 no web.
+- Verificado no navegador interno, com o broker real da PeerJS e duas origens (`localhost` e `guest.localhost`):
+  - entrar na sala, conflito de cor resolvido e início da partida;
+  - leilão entre as abas;
+  - chat nos dois sentidos;
+  - recarregar as duas abas e a partida continuar;
+  - fechar o anfitrião mostra o aviso no convidado, e reabrir reconecta.
+
+### Decisões
+- A configuração padrão de ICE do PeerJS já traz STUN do Google e TURN gratuito da própria PeerJS. Ficou assim, sem custo.
+- Para testar anfitrião e convidado na mesma máquina, use `http://guest.localhost:5173` na aba do convidado: é outra origem, com outro localStorage.
+- Raridade dos itens do perfil: os itens mais premium são liberados pelas conquistas mais difíceis.
+- O estado inteiro da partida vai a todos a cada ação (poucos KB).
+- NoSleep.js ficou de fora: há um aviso quando o wake lock não é suportado.
+
+### Pendente
+- Testar a voz entre dois aparelhos reais (celular e computador), em redes diferentes.
+
 ### Próximo passo
-Fase 3: conexão P2P com PeerJS, salas, reconexão, heartbeat, wake lock e chat de texto e voz.
+Fase 4: interface mobile first. Inclui:
+- tabuleiro, cartas, negociação e leilão de verdade, no lugar da tela de teste;
+- conquistas: cerca de 20, funções puras no `game-core`, com os 4 níveis de raridade;
+- estatísticas;
+- reações rápidas;
+- molduras do avatar e frase de vitória;
+- exportar e importar o perfil por código.
