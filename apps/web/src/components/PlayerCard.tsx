@@ -54,9 +54,9 @@ export function PlayerName({ profile, className = '' }: { profile: Profile; clas
 
 interface PlayerCardProps {
   profile: Profile;
-  online?: boolean;
-  isHost?: boolean;
-  isMe?: boolean;
+  online?: boolean | undefined;
+  isHost?: boolean | undefined;
+  isMe?: boolean | undefined;
   size?: 'sm' | 'md' | 'lg';
 }
 

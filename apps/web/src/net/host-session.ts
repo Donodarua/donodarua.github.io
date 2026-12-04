@@ -49,7 +49,8 @@ export interface HostOptions {
   now?: () => number;
 }
 
-const MAX_OPEN_ATTEMPTS = 5;
+const MAX_OPEN_ATTEMPTS = 6;
+const RESUME_RETRY_MS = 2_500;
 
 export class HostSession extends ViewStore<SessionView> implements Session, HostControls {
   private readonly transport: Transport;
@@ -114,11 +115,18 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
       try {
         peerId = await this.transport.open(hostPeerId(code));
       } catch (error) {
-        if (!(error instanceof TransportError) || error.code !== 'id-taken' || resume) {
+        const taken = error instanceof TransportError && error.code === 'id-taken';
+        const lastTry = attempt === MAX_OPEN_ATTEMPTS - 1;
+        if (!taken || (resume && lastTry)) {
           this.update({ status: 'failed', notice: openErrorMessage(error, Boolean(resume)) });
           return;
         }
-        code = generateRoomCode(this.random);
+        if (resume) {
+          // Right after a reload the broker may still hold the old id for a few seconds.
+          await new Promise((resolve) => setTimeout(resolve, RESUME_RETRY_MS));
+        } else {
+          code = generateRoomCode(this.random);
+        }
       }
     }
     if (peerId === null) {

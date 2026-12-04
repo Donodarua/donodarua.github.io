@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { GuestSession } from './net/guest-session';
 import { HostSession } from './net/host-session';
 import { PeerTransport } from './net/peer-transport';
 import { normalizeRoomCode } from './net/room-code';
 import type { Session } from './net/session';
-import { browserStore, loadHostRoom } from './net/storage';
+import { browserStore, loadHostRoom, loadIdentity } from './net/storage';
 import { emptyProfile, loadProfile, saveProfile } from './profile/storage';
 import type { Profile } from './profile/types';
 import { Home } from './screens/Home';
@@ -35,6 +35,16 @@ export function App() {
   const [notice, setNotice] = useState<string | null>(null);
   const initialCode = useMemo(codeFromUrl, []);
   const savedRoom = room ? null : loadHostRoom(browserStore);
+  const autoJoined = useRef(false);
+
+  // After a reload, go straight back to the room this browser was already in.
+  useEffect(() => {
+    if (autoJoined.current || !profile || !initialCode) return;
+    autoJoined.current = true;
+    if (savedRoom?.code === initialCode) openHost(true);
+    else if (loadIdentity(browserStore, initialCode)) join(initialCode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (!profile || editing) {
     return (
