@@ -40,6 +40,7 @@ export class GuestSession extends ViewStore<SessionView> implements Session {
       lobby: null,
       game: null,
       log: [],
+      logSeq: 0,
       chat: [],
       error: null,
       notice: null,
@@ -135,7 +136,7 @@ export class GuestSession extends ViewStore<SessionView> implements Session {
         this.update({ lobby: message.lobby });
         return;
       case 'state':
-        this.update({ game: message.state, log: appendLog(this.getView().log, message.events) });
+        this.update({ game: message.state, ...appendLog(this.getView(), message.events) });
         return;
       case 'error':
         this.update({ error: message.message });

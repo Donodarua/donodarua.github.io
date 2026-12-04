@@ -7,7 +7,10 @@ import {
   type GameState,
 } from '@dono-da-rua/game-core';
 import { useState, type ReactNode } from 'react';
+import { Board } from '../components/board/Board';
+import { SpaceSheet } from '../components/board/SpaceSheet';
 import { PlayerCard } from '../components/PlayerCard';
+import { playerLooks } from '../game/players';
 import { describeEvent, money, PHASE_LABEL, spaceName } from '../game/text';
 import type { Session, SessionView } from '../net/session';
 
@@ -22,6 +25,22 @@ function Btn({ children, onClick, tone = 'default' }: { children: ReactNode; onC
     <button type="button" onClick={onClick} className={`min-h-11 rounded-xl px-4 ${style} active:scale-[0.98]`}>
       {children}
     </button>
+  );
+}
+
+function BoardPreview({ view }: { view: SessionView }) {
+  const [space, setSpace] = useState<number | null>(null);
+  const state = view.game;
+  if (!state) return null;
+  const looks = playerLooks(state, view.lobby);
+  const positions = Object.fromEntries(state.players.map((p) => [p.id, p.position]));
+  return (
+    <>
+      <Board state={state} looks={looks} positions={positions} highlight={space} onSpaceTap={setSpace}>
+        <span className="text-[3cqw] font-bold">Rodada {state.round}</span>
+      </Board>
+      <SpaceSheet state={state} index={space} looks={looks} onClose={() => setSpace(null)} />
+    </>
   );
 }
 
@@ -103,6 +122,7 @@ export function GameTest({ view, session }: { view: SessionView; session: Sessio
 
   return (
     <div className="flex flex-col gap-4">
+      <BoardPreview view={view} />
       <section className="rounded-2xl bg-stone-800 p-4">
         <div className="flex items-center justify-between text-sm text-stone-400">
           <span>Rodada {state.round}</span>

@@ -2,6 +2,51 @@
 
 @theme {
   --font-sans: 'Baloo 2', system-ui, sans-serif;
+  --animate-sheet-up: sheet-up 180ms ease-out;
+  --animate-dice-spin: dice-spin 120ms linear infinite;
+  --animate-pop-up: pop-up 1400ms ease-out forwards;
+  --animate-card-in: card-in 260ms ease-out;
+
+  @keyframes sheet-up {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+  }
+  @keyframes dice-spin {
+    50% {
+      transform: rotate(12deg) scale(0.92);
+    }
+  }
+  @keyframes pop-up {
+    0% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(-28px);
+      opacity: 0;
+    }
+  }
+  @keyframes card-in {
+    from {
+      transform: scale(0.6) rotate(-8deg);
+      opacity: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
 }
 
 html,

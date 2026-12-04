@@ -19,6 +19,8 @@ export interface SessionView {
   game: GameState | null;
   /** Most recent game events, oldest first. */
   log: GameEvent[];
+  /** Total events ever appended to `log`; lets the UI tell which events are new. */
+  logSeq: number;
   chat: ChatMessage[];
   /** Last error caused by this player's own action. */
   error: string | null;
@@ -61,7 +63,10 @@ export class ViewStore<T> {
   }
 }
 
-export function appendLog(log: GameEvent[], events: GameEvent[]): GameEvent[] {
-  if (events.length === 0) return log;
-  return [...log, ...events].slice(-EVENT_LOG_SIZE);
+export function appendLog(
+  view: Pick<SessionView, 'log' | 'logSeq'>,
+  events: GameEvent[],
+): Pick<SessionView, 'log' | 'logSeq'> {
+  if (events.length === 0) return { log: view.log, logSeq: view.logSeq };
+  return { log: [...view.log, ...events].slice(-EVENT_LOG_SIZE), logSeq: view.logSeq + events.length };
 }

@@ -75,6 +75,7 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
       lobby: null,
       game: null,
       log: [],
+      logSeq: 0,
       chat: [],
       error: null,
       notice: null,
@@ -328,7 +329,7 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
     if (!result.ok) return result.error.message;
     this.game = result.state;
     this.broadcast({ t: 'state', state: result.state, events: result.events });
-    this.update({ game: result.state, log: appendLog(this.getView().log, result.events) });
+    this.update({ game: result.state, ...appendLog(this.getView(), result.events) });
     this.persist();
     return null;
   }
