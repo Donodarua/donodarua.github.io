@@ -103,11 +103,51 @@
 - O GitHub CLI está instalado nesta máquina e logado na conta.
 
 ### Pendente
-- Testar a voz entre dois aparelhos reais (celular e computador), em redes diferentes.
+- ~~Testar a voz entre dois aparelhos reais~~: testado pelo usuário, funcionou.
+
+## Sessão 5 — 2026-12-04 — Fase 4A: o jogo jogável
+
+A Fase 4 foi dividida: **4A** (o jogo de verdade, esta sessão) e **4B** (extras do perfil).
+
+### O que foi feito
+- **Tabuleiro** (`components/board/Board.tsx`):
+  - quadrado 11×11 em CSS grid, com as 40 casas na borda e tamanhos em `cqw`, para acompanhar a largura;
+  - zoom por pinça, dois toques e botões +/−; arrasto quando ampliado;
+  - tocar numa casa abre a ficha (`SpaceSheet`).
+  - `game/board-style.ts` guarda as posições no grid, as cores dos grupos, os nomes curtos e os ícones.
+- **Animações:**
+  - `game/animation.ts` (função pura, testada) transforma os eventos de cada ação em passos: dados, peão casa por casa, carta, +/− dinheiro e sons;
+  - `hooks/useAnimatedGame.ts` toca a fila; um lote novo substitui o anterior; respeita `prefers-reduced-motion`;
+  - `SessionView.logSeq` diz quantos eventos são novos.
+- **Painel da vez** (centro do tabuleiro): dados, de quem é a vez e o botão principal. Os botões ficam escondidos durante a animação.
+- **Barra de jogadores** no topo. Tocar num jogador mostra as propriedades dele.
+- **Folhas:**
+  - Minhas propriedades: construir, vender, hipotecar e desfazer. O motivo de recusa vem do próprio motor, por simulação local (`game/dry-run.ts`);
+  - Leilão: abre sozinho para todos, com atalhos de lance;
+  - Negociação: propor, aceitar, recusar, contrapropor e escolher as hipotecas a desfazer (`game/trade-form.ts`, testado);
+  - Partida: Hora Extra, regras da sala e acontecimentos.
+- Votação da Hora Extra em janela própria, faixa durante a Hora Extra e tela de fim de jogo com classificação.
+- `HostSession.backToLobby()` leva todos de volta à sala depois do fim, para a revanche.
+- Sons gerados com Web Audio (`game/sound.ts`), botão 🔊/🔇 no topo e preferência salva.
+- Barra inferior da partida: Minhas, Negociar, Partida, Chat e Áudio (versão compacta da voz).
+- Testes: 98 no `game-core` e 43 no web.
+- Verificado no navegador, com duas abas no celular (375 px) e no computador:
+  - tabuleiro, zoom e ficha;
+  - rolagem com dados e peão andando;
+  - compra recusada indo a leilão;
+  - lances entre as abas;
+  - negociação com contraproposta e aceite;
+  - motivo de recusa ao construir.
+
+### Não verificado no navegador (depende da sorte dos dados)
+- Carta sorteada no centro, prisão, dívida, falência e tela de fim de jogo. As regras estão cobertas pelos testes do motor; as telas, só pelo typecheck.
+
+### Observações
+- No servidor de desenvolvimento, uma recarga parcial (HMR) pode deixar a conexão PeerJS antiga viva e dar "ID taken". Recarregar a página resolve. Isso não acontece no site publicado.
+- Com a aba do anfitrião em segundo plano, o navegador desacelera os timers e os convidados veem "anfitrião desconectado". Já há o aviso para manter a aba visível.
 
 ### Próximo passo
-Fase 4: interface mobile first. Inclui:
-- tabuleiro, cartas, negociação e leilão de verdade, no lugar da tela de teste;
+Fase 4B: extras do perfil.
 - conquistas: cerca de 20, funções puras no `game-core`, com os 4 níveis de raridade;
 - estatísticas;
 - reações rápidas;
