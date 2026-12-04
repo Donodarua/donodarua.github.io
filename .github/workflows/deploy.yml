@@ -30,7 +30,8 @@ jobs:
       - run: pnpm test
       - run: pnpm build
         env:
-          BASE_PATH: /${{ github.event.repository.name }}/
+          # The <owner>.github.io repo is served at the domain root.
+          BASE_PATH: /
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

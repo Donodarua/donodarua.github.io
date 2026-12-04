@@ -97,8 +97,8 @@
 - NoSleep.js ficou de fora: há um aviso quando o wake lock não é suportado.
 
 ### Publicação
-- Repositório público: https://github.com/josedavidsoares59-stack/dono-da-rua
-- Site: https://josedavidsoares59-stack.github.io/dono-da-rua/
+- Repositório público: https://github.com/donodarua/donodarua.github.io (organização gratuita `donodarua`)
+- Site: https://donodarua.github.io/ — o repositório `<dono>.github.io` é servido na raiz, então o build usa `BASE_PATH=/`.
 - `.github/workflows/deploy.yml` publica a cada push na `main`, depois de typecheck, testes e build.
 - O GitHub CLI está instalado nesta máquina e logado na conta.
 
