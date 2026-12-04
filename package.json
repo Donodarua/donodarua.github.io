@@ -1,0 +1,17 @@
+{
+  "name": "dono-da-rua",
+  "private": true,
+  "description": "Dono da Rua: jogo de tabuleiro online de compra e venda de propriedades, peer-to-peer.",
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "dev": "pnpm --filter @dono-da-rua/web dev",
+    "build": "pnpm --filter @dono-da-rua/web build",
+    "preview": "pnpm --filter @dono-da-rua/web preview",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
