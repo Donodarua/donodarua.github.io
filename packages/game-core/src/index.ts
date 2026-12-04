@@ -12,6 +12,8 @@ export { createGame, type CreateGameOptions, type NewPlayer } from './setup';
 export { createConfig, DEFAULT_CONFIG, MAX_PLAYERS, MIN_PLAYERS, type ConfigOverrides } from './config';
 export { CLASSIC_BOARD, CLASSIC_DECKS, CLASSIC_RULESET } from './data';
 export {
+  bankSaleValue,
+  baseRent,
   debtsOf,
   getPhase,
   groupSpaces,
@@ -20,6 +22,7 @@ export {
   liquidationValue,
   ownedSpaces,
   ownsWholeGroup,
+  penaltyMultiplier,
   mortgageInterest,
   mortgageValue,
   netWorth,

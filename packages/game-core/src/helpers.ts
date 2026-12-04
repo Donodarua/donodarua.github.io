@@ -114,12 +114,23 @@ export function mortgageValue(price: number): number {
   return Math.floor(price / 2);
 }
 
+/** 20% of the mortgage value. */
 export function mortgageInterest(price: number): number {
-  return Math.ceil(mortgageValue(price) / 10);
+  return Math.ceil(mortgageValue(price) / 5);
 }
 
 export function unmortgageCost(price: number): number {
   return mortgageValue(price) + mortgageInterest(price);
+}
+
+/** Rent paid to the bank by who lands on an unowned space and does not buy it: 5% of the price. */
+export function baseRent(price: number): number {
+  return Math.ceil(price / 20);
+}
+
+/** What the bank pays for a property: its price, or 25% of it if mortgaged. */
+export function bankSaleValue(price: number, mortgaged: boolean): number {
+  return mortgaged ? Math.floor(price / 4) : price;
 }
 
 export function buildingSaleValue(buildCost: number): number {
@@ -145,7 +156,7 @@ export function netWorth(state: GameState, id: PlayerId): number {
   return total;
 }
 
-/** Most cash a player could raise by selling every building and mortgaging everything. */
+/** Most cash a player could raise by selling every building and every property to the bank. */
 export function liquidationValue(state: GameState, id: PlayerId): number {
   const player = findPlayer(state, id);
   let total = player.cash;
@@ -153,7 +164,7 @@ export function liquidationValue(state: GameState, id: PlayerId): number {
     const space = getOwnable(state, index);
     const prop = getProp(state, index);
     if (space.kind === 'property') total += prop.level * buildingSaleValue(space.buildCost);
-    if (!prop.mortgaged) total += mortgageValue(space.price);
+    total += bankSaleValue(space.price, prop.mortgaged);
   }
   return total;
 }

@@ -27,7 +27,7 @@ export function payDebt(ctx: Ctx, actorId: PlayerId): void {
   const total = debtsOf(state, actorId);
   if (total === 0) throw new RuleError('NO_DEBT', 'Você não tem dívidas.');
   if (player.cash < total) {
-    throw new RuleError('INSUFFICIENT_FUNDS', 'Dinheiro insuficiente. Venda construções ou hipoteque propriedades.');
+    throw new RuleError('INSUFFICIENT_FUNDS', 'Dinheiro insuficiente. Venda construções, hipoteque ou venda imóveis ao banco.');
   }
   const mine = state.debts.filter((d) => d.debtor === actorId);
   state.debts = state.debts.filter((d) => d.debtor !== actorId);
@@ -39,9 +39,9 @@ export function payDebt(ctx: Ctx, actorId: PlayerId): void {
 }
 
 /**
- * Only allowed when selling every building and mortgaging everything would still not
+ * Only allowed when selling every building and every property to the bank would still not
  * cover the debts. If all debts are owed to one player, that player takes everything;
- * otherwise everything goes back to the bank and the properties are auctioned.
+ * otherwise everything goes back to the bank and the properties become unowned.
  */
 export function declareBankruptcy(ctx: Ctx, actorId: PlayerId): void {
   const state = ctx.state;
@@ -52,7 +52,7 @@ export function declareBankruptcy(ctx: Ctx, actorId: PlayerId): void {
   if (liquidationValue(state, actorId) >= total) {
     throw new RuleError(
       'CAN_STILL_PAY',
-      'Você ainda consegue pagar vendendo construções ou hipotecando propriedades.',
+      'Você ainda consegue pagar vendendo construções e imóveis ao banco.',
     );
   }
 
@@ -79,7 +79,7 @@ export function declareBankruptcy(ctx: Ctx, actorId: PlayerId): void {
     for (const index of owned) {
       const prop = getProp(state, index);
       prop.owner = heir;
-      // Receiving a mortgaged property costs the 10% interest right away.
+      // Receiving a mortgaged property costs the 20% interest right away.
       if (prop.mortgaged) {
         charge(ctx, heir, null, mortgageInterest(getOwnable(state, index).price), 'interest', { penalty: false });
       }
@@ -90,7 +90,6 @@ export function declareBankruptcy(ctx: Ctx, actorId: PlayerId): void {
       const prop = getProp(state, index);
       prop.owner = null;
       prop.mortgaged = false;
-      state.auctionQueue.push(index);
     }
   }
 

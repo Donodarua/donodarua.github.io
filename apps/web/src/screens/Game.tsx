@@ -54,7 +54,7 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
   };
 
   // Open the auction for everyone when one starts (after the pawn arrives), once per auction.
-  const auctionKey = state?.auction ? `${state.auction.space}:${state.round}:${state.currentPlayer}` : null;
+  const auctionKey = state?.auction ? String(state.auction.id) : null;
   const openedAuction = useRef<string | null>(null);
   useEffect(() => {
     if (auctionKey && !anim.animating && openedAuction.current !== auctionKey) {

@@ -10,8 +10,6 @@ export interface TradeForm {
   ask: number[];
   giveCards: number;
   askCards: number;
-  /** Mortgaged properties I receive and want to unmortgage right away. */
-  unmortgage: number[];
 }
 
 export const EMPTY_FORM: TradeForm = {
@@ -22,7 +20,6 @@ export const EMPTY_FORM: TradeForm = {
   ask: [],
   giveCards: 0,
   askCards: 0,
-  unmortgage: [],
 };
 
 const toInt = (text: string) => {
@@ -34,7 +31,6 @@ export function formToOffer(form: TradeForm): TradeOffer {
   return {
     give: { money: toInt(form.giveMoney), properties: [...form.give], jailFreeCards: form.giveCards },
     receive: { money: toInt(form.askMoney), properties: [...form.ask], jailFreeCards: form.askCards },
-    unmortgage: form.unmortgage.filter((i) => form.ask.includes(i)),
   };
 }
 
@@ -54,7 +50,6 @@ export function counterForm(trade: Trade): TradeForm {
     ask: [...trade.give.properties],
     giveCards: trade.receive.jailFreeCards,
     askCards: trade.give.jailFreeCards,
-    unmortgage: [],
   };
 }
 
@@ -68,6 +63,7 @@ export function tradableSpaces(state: GameState, owner: string): { index: number
     const space = state.ruleset.board.spaces[index];
     const built =
       space?.kind === 'property' && groupSpaces(state, space.group).some((i) => (state.properties[i]?.level ?? 0) > 0);
+    if (state.properties[index]?.mortgaged) return { index, reason: 'hipotecada' };
     return { index, reason: built ? 'tem construções no grupo' : null };
   });
 }

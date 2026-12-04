@@ -24,12 +24,10 @@ describe('trade form', () => {
       give: [1],
       ask: [3, 6],
       askCards: 1,
-      unmortgage: [6, 9],
     });
     expect(offer).toEqual({
       give: { money: 1500, properties: [1], jailFreeCards: 0 },
       receive: { money: 0, properties: [3, 6], jailFreeCards: 1 },
-      unmortgage: [6],
     });
   });
 
@@ -44,7 +42,6 @@ describe('trade form', () => {
       to: 'b',
       give: { money: 100, properties: [1], jailFreeCards: 0 },
       receive: { money: 0, properties: [3], jailFreeCards: 1 },
-      fromUnmortgage: [],
     };
     expect(counterForm(trade)).toMatchObject({ partner: 'a', giveMoney: '', askMoney: '100', give: [3], ask: [1], giveCards: 1 });
   });
@@ -54,14 +51,16 @@ describe('trade form', () => {
     expect(toggle([1, 3], 1)).toEqual([3]);
   });
 
-  it('marks properties whose group has buildings as not tradable', () => {
+  it('marks mortgaged properties and those whose group has buildings as not tradable', () => {
     const state = game();
-    for (const i of [1, 3, 6]) state.properties[i] = { owner: 'a', level: 0, mortgaged: false };
+    for (const i of [1, 3, 6, 8]) state.properties[i] = { owner: 'a', level: 0, mortgaged: false };
     state.properties[1] = { owner: 'a', level: 2, mortgaged: false };
+    state.properties[8] = { owner: 'a', level: 0, mortgaged: true };
     expect(tradableSpaces(state, 'a')).toEqual([
       { index: 1, reason: 'tem construções no grupo' },
       { index: 3, reason: 'tem construções no grupo' },
       { index: 6, reason: null },
+      { index: 8, reason: 'hipotecada' },
     ]);
   });
 });

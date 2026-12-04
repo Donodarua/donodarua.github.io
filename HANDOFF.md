@@ -210,3 +210,38 @@ Ideia para depois: um servidor para guardar perfis e estatísticas na nuvem. Por
 
 ### Próximo passo
 Fase 5: bot (jogadas e negociação) e bot substituto para quem cair (`REGRAS.md` 12.1).
+
+---
+
+## Sessão 8 — 2026-12-04 — Novas regras de leilão, venda ao banco e hipoteca
+
+Pedido depois de uma partida de teste: o leilão de casas sem dono deixava comprar barato quando os outros estavam sem dinheiro.
+
+### O que mudou nas regras (`REGRAS.md` seções 4, 6, 10, 11, 13 e 17)
+- **Recusar a compra:** quem cai numa casa sem dono e não compra paga ao banco o **aluguel base** (5% do preço, arredondado para cima). Vale para propriedades, companhias e estações. Dobra na Hora Extra.
+- **Venda ao banco:** o dono vende um imóvel ao banco pelo preço de tabela; se estiver hipotecado, recebe só 25% do preço. As construções do grupo precisam ser vendidas antes. Na própria vez ou quando está devendo.
+- **Leilão:** só de imóveis que já têm dono. Na sua vez, o dono abre o leilão com um lance mínimo. Os outros dão lances em rodada. No fim, o dono aceita (o comprador paga a ele) ou recusa. Sem lances, o imóvel fica com o dono. Não dá para leiloar imóvel hipotecado nem de grupo com construções.
+- **Hipoteca:** continua rendendo 50%. Desfazer agora custa valor + **20%** de juros (antes 10%). Imóvel hipotecado não pode ser negociado nem leiloado.
+- **Falência com o banco:** as propriedades voltam a ficar sem dono (não há mais leilão do banco).
+- A regra da casa "Leilão ao recusar compra" foi removida.
+
+### Código
+- `game-core`:
+  - ações novas: `sellToBank`, `startAuction` (com `minBid`) e `decideAuction`;
+  - `Auction` ganhou `id`, `seller`, `minBid` e `closed`; `GameState.auctionQueue` virou `auctionsHeld`;
+  - eventos novos: `soldToBank` e `biddingEnded`; `auctionEnded` agora traz `seller`;
+  - helpers novos: `baseRent` e `bankSaleValue`; `liquidationValue` conta a venda ao banco;
+  - a negociação perdeu toda a parte de hipoteca (`unmortgage`, `fromUnmortgage`).
+- Web:
+  - botão "Pagar aluguel D$ X" no lugar de "Leiloar";
+  - em Minhas propriedades: "Vender ao banco" (com segundo toque para confirmar, sem `window.confirm` para não travar a aba do anfitrião) e "Leiloar" (com campo de lance mínimo);
+  - a tela do leilão mostra o dono e o mínimo, e no fim dá Aceitar/Recusar ao dono;
+  - a casa sem dono mostra o "Aluguel sem dono".
+- Testes: 120 no `game-core` e 53 no web. Typecheck passa.
+- Verificado no navegador com dois jogadores: o botão "Pagar aluguel" e a cobrança (propriedade e companhia), "Leiloar" bloqueado fora da vez, leilão com lance mínimo, lance do convidado, aceite do dono e o dinheiro indo do comprador para o dono.
+
+### Não verificado no navegador
+- Venda ao banco e recusa do lance (cobertas por testes).
+
+### Próximo passo
+Fase 5: bot (jogadas e negociação) e bot substituto para quem cair (`REGRAS.md` 12.1). O bot já precisa conhecer as regras novas: recusar compra paga aluguel, vender ao banco, leilão do dono.

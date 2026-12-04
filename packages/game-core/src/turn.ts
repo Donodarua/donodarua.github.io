@@ -128,7 +128,6 @@ export function finishGame(ctx: Ctx, winners: PlayerId[], reason: EndReason): vo
   state.endReason = reason;
   state.pendingBuy = null;
   state.auction = null;
-  state.auctionQueue = [];
   state.trade = null;
   emit(ctx, { type: 'gameOver', winners, reason });
 }

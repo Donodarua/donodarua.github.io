@@ -1,5 +1,5 @@
 // Middle of the board: whose turn it is, the dice, the drawn card and the main action buttons.
-import { debtsOf, getPhase, liquidationValue, type ActionBody, type GameState } from '@dono-da-rua/game-core';
+import { baseRent, debtsOf, getPhase, liquidationValue, penaltyMultiplier, type ActionBody, type GameState } from '@dono-da-rua/game-core';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AUTO_END_SECONDS, autoEndTurn, usePref } from '../../game/prefs';
 import type { PlayerLook } from '../../game/players';
@@ -82,7 +82,9 @@ export function CenterPanel({ state, myId, looks, anim, act, openSheet, paused }
     case 'auction': {
       const auction = state.auction;
       if (auction) {
-        status = `🔨 Leilão: ${spaceName(state, auction.space)} · ${auction.highBidder ? `${money(auction.highBid)} (${name(auction.highBidder)})` : 'sem lances'}`;
+        status = auction.closed
+          ? `🔨 ${name(auction.seller)} decide: ${money(auction.highBid)} de ${name(auction.highBidder)}`
+          : `🔨 Leilão: ${spaceName(state, auction.space)} · ${auction.highBidder ? `${money(auction.highBid)} (${name(auction.highBidder)})` : 'sem lances'}`;
         buttons.push(<Big key="auction" tone="primary" onClick={() => openSheet('auction')}>Ver leilão</Big>);
       }
       break;
@@ -105,7 +107,7 @@ export function CenterPanel({ state, myId, looks, anim, act, openSheet, paused }
       if (myTurn && ready) {
         buttons.push(
           <Big key="buy" tone="primary" onClick={() => act({ type: 'buy' })}>Comprar {money(price)}</Big>,
-          <Big key="decline" onClick={() => act({ type: 'declineBuy' })}>{state.config.houseRules.auctionOnDecline ? 'Leiloar' : 'Não comprar'}</Big>,
+          <Big key="decline" onClick={() => act({ type: 'declineBuy' })}>Pagar aluguel {money(baseRent(price) * penaltyMultiplier(state))}</Big>,
         );
       }
       break;

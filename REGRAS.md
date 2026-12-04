@@ -20,15 +20,17 @@ Escala de valores: os valores clássicos foram divididos por 100 (ex.: 1.500.000
 1. Rolar dois dados.
 2. Andar a soma dos dados.
 3. Resolver a casa onde parou.
-4. Opcional: construir, hipotecar, negociar.
+4. Opcional: construir, hipotecar, vender ao banco, leiloar, negociar.
 5. Se tirou dados iguais, joga de novo. Três duplas seguidas levam à prisão.
 6. Encerrar o turno.
 
-## 4. Compra, aluguel e leilão
-- Casa sem dono: o jogador pode comprar pelo preço de tabela.
-- Se não comprar: vai a leilão entre todos os jogadores (regra da casa ligada por padrão; se desligada, fica sem dono).
-- Aluguel: valor da tabela da propriedade. Dobra se o dono tem o grupo de cor completo e sem construções.
+## 4. Compra, aluguel, venda ao banco e leilão
+- Casa sem dono: o jogador escolhe entre comprar pelo preço de tabela ou não comprar e pagar ao banco o **aluguel base** (5% do preço, arredondado para cima). Vale para propriedades, companhias e estações. A casa continua sem dono.
+- Casa com dono: o aluguel é obrigatório. Valor da tabela da propriedade. Dobra se o dono tem o grupo de cor completo e sem construções.
 - Companhias e estações: o aluguel cresce conforme a quantidade que o dono possui.
+- **Venda ao banco:** o dono pode vender um imóvel ao banco a qualquer momento da própria vez (ou quando está devendo). O banco paga o preço de tabela. Se o imóvel estiver hipotecado, o banco paga só 25% do preço (o dono já recebeu 50% na hipoteca e perde os 25% restantes). As construções do grupo precisam ser vendidas antes (pela metade do custo, seção 5). O imóvel volta a ficar sem dono.
+- **Leilão:** só para imóveis que já têm dono. Na própria vez, o dono abre o leilão de um imóvel dele e define um lance mínimo. Os outros jogadores dão lances em rodada, começando pelo jogador seguinte ao dono; o dono não dá lance. O primeiro lance precisa ser pelo menos o mínimo e cada lance seguinte precisa cobrir o atual. Quem desiste sai do leilão. Quando sobra só quem deu o maior lance, o dono aceita (o comprador paga ao dono e leva o imóvel) ou recusa (fica tudo como estava). Se ninguém der lance, o imóvel fica com o dono.
+- Não é possível leiloar imóvel hipotecado nem imóvel de grupo com construções.
 
 ## 5. Construções
 - Só é possível construir com o grupo de cor completo.
@@ -39,7 +41,8 @@ Escala de valores: os valores clássicos foram divididos por 100 (ex.: 1.500.000
 
 ## 6. Hipoteca
 - Hipotecar uma propriedade rende 50% do preço. Ela não cobra aluguel enquanto estiver hipotecada.
-- Para desfazer, paga o valor da hipoteca mais 10% de juros.
+- Para desfazer, paga o valor da hipoteca mais 20% de juros.
+- Imóvel hipotecado não pode ser negociado nem leiloado. Só o banco compra (25% do preço, seção 4).
 - Propriedade com construções: vender as construções antes de hipotecar.
 
 ## 7. Prisão
@@ -63,12 +66,12 @@ Escala de valores: os valores clássicos foram divididos por 100 (ex.: 1.500.000
 - Só pode ser feita durante o próprio turno.
 - Uma proposta contém dinheiro, propriedades e cartas de saída livre de cada lado.
 - Propriedades com construções não podem ser negociadas até as construções serem vendidas.
-- Propriedades hipotecadas podem ser negociadas. Quem recebe escolhe na hora: desfaz a hipoteca (valor + 10%) ou paga só os 10% de juros e a mantém hipotecada.
+- Propriedades hipotecadas não podem ser negociadas.
 - O outro jogador pode aceitar, recusar ou fazer contraproposta.
 
 ## 11. Falência
-- Quem não consegue pagar uma dívida precisa vender construções e hipotecar para levantar dinheiro.
-- Se ainda não bastar, está falido: todos os bens vão para o credor. Se a dívida era com o banco, as propriedades vão a leilão.
+- Quem não consegue pagar uma dívida precisa vender construções, hipotecar ou vender imóveis ao banco para levantar dinheiro.
+- Se ainda não bastar, está falido: todos os bens vão para o credor. Se a dívida era com o banco, as propriedades voltam ao banco, sem dono.
 
 ## 12. Bots
 - Níveis: fácil, médio, difícil.
@@ -82,13 +85,12 @@ Escala de valores: os valores clássicos foram divididos por 100 (ex.: 1.500.000
 - Se um jogador humano perder a conexão durante a partida e não voltar em **60 segundos**, um bot passa a jogar por ele.
 - O tempo pode ser ajustado no menu da sala.
 - O bot substituto joga como um bot normal, de nível médio, com o dinheiro, as propriedades e a posição do jogador.
-- Durante a espera, o jogo fica parado se depender dessa pessoa (vez dela, leilão, dívida ou votação). Todos veem o aviso "Fulano caiu, o bot assume em 0:45".
+- Durante a espera, o jogo fica parado se depender dessa pessoa (vez dela, lance ou decisão de leilão, dívida ou votação). Todos veem o aviso "Fulano caiu, o bot assume em 0:45".
 - Quando a pessoa reconectar (mesmo código de sala e mesmo navegador), ela retoma o controle na hora. Se o bot estiver no meio de uma decisão, ele termina essa decisão antes.
 - Os outros jogadores veem um selo "🤖 jogando pelo bot" no cartão de quem caiu.
 - Em votações (Hora Extra), o bot substituto segue a regra dos bots: aceita.
 
 ## 13. Regras da casa (ligar/desligar na criação da sala)
-- [x] Leilão ao recusar compra (ligada por padrão)
 - [ ] Dinheiro acumulado na Parada Livre
 - [ ] Receber o dobro ao parar exatamente na Largada
 - [ ] Sem aluguel enquanto o dono está preso
@@ -99,7 +101,7 @@ Além dessas regras, o anfitrião ajusta na criação da sala: o dinheiro inicia
 ## 14. Hora Extra (overtime)
 - Qualquer jogador vivo pode propor a Hora Extra a qualquer momento. Ela só começa se **todos** os jogadores vivos aceitarem. Bots sempre aceitam.
 - Durante a Hora Extra, todo pagamento por prejuízo é multiplicado (padrão: **dobro**). Isso vale para aluguéis, impostos, multas, cartas de pagar e a saída da prisão.
-- Não mudam: o que se recebe (Largada, cartas de receber) e os preços de compra, construção, venda de construção e hipoteca.
+- Não mudam: o que se recebe (Largada, cartas de receber), os lances de leilão e os preços de compra, construção, venda ao banco, venda de construção e hipoteca.
 - Prazo: **10 rodadas** a partir do início da Hora Extra (padrão). Se ninguém falir até lá, vence quem tiver o maior patrimônio.
 - Patrimônio = dinheiro + preço de tabela dos imóveis (metade, se hipotecados) + custo das construções.
 - No menu de configuração da sala, o anfitrião ajusta: Hora Extra ligada/desligada, número de rodadas e multiplicador.
@@ -116,15 +118,15 @@ Além dessas regras, o anfitrião ajusta na criação da sala: o dinheiro inicia
 - O motor deve deixar o tabuleiro e as regras de aluguel vindos de dados configuráveis, para que novos modos não exijam reescrever as regras.
 
 ## 17. Detalhes adotados no motor
-Pontos que as seções acima não definiam. O motor segue o jogo clássico. Confirmados pelo grupo em 2026-12-03.
-- **Leilão:** os lances são feitos em rodada, começando pelo jogador seguinte ao da vez; quem recusou a compra também participa. Cada um cobre o lance atual ou desiste; quem desiste sai do leilão. O último que sobrar leva. Se ninguém der lance, a casa fica sem dono.
+Pontos que as seções acima não definiam. O motor segue o jogo clássico. Confirmados pelo grupo em 2026-12-03. Leilão, venda ao banco, aluguel base e juros de 20% mudaram em 2026-12-04, depois de uma partida de teste.
 - **Construir** exige que nenhuma propriedade do grupo esteja hipotecada.
 - **Hipotecar e negociar** exigem que o grupo inteiro esteja sem construções.
-- **Na sua vez:** construir, vender construções, hipotecar e desfazer hipoteca só na própria vez. Exceção: quem está devendo pode vender e hipotecar para pagar.
+- **Na sua vez:** construir, vender construções, hipotecar, desfazer hipoteca, vender ao banco e leiloar só na própria vez. Exceção: quem está devendo pode vender construções, hipotecar e vender ao banco para pagar.
 - **Prisão:** quem sai com dados iguais anda o valor dos dados, mas não joga de novo. A fiança pode ser paga antes de rolar os dados.
 - **Estações de metrô:** as hipotecadas também contam para o aluguel das outras.
-- **Falência com vários credores** (ex.: carta de pagar a cada jogador): tudo vai para o banco e as propriedades vão a leilão.
-- **Quem herda um imóvel hipotecado** na falência de outro jogador paga na hora os 10% de juros.
+- **Falência com vários credores** (ex.: carta de pagar a cada jogador): tudo vai para o banco e as propriedades ficam sem dono.
+- **Quem herda um imóvel hipotecado** na falência de outro jogador paga na hora os 20% de juros.
+- **Aluguel base** pago ao banco é um prejuízo: dobra na Hora Extra e vai para a Parada Livre quando o acumulado está ligado.
 - **Hora Extra:** as rodadas contam a partir da rodada em que ela foi aprovada. Com o padrão de 10, se for aprovada na rodada 5, o jogo termina quando a rodada 15 começar. A fiança dobra também quando é paga antes de rolar.
 - **Empate no patrimônio** (Hora Extra ou modo curto): a vitória é dividida.
 - **Parada Livre com acumulado:** recebe impostos, multas, cartas de pagar e fiança.

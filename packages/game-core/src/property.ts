@@ -1,7 +1,9 @@
-// Buying, auctions, buildings and mortgages.
+// Buying, selling to the bank, auctions, buildings and mortgages.
 import { MAX_LEVEL } from './config';
 import { requireAlive, requireCurrent, requireManager, requirePhase } from './guards';
 import {
+  bankSaleValue,
+  baseRent,
   buildingSaleValue,
   emit,
   findPlayer,
@@ -16,6 +18,7 @@ import {
   unmortgageCost,
   type Ctx,
 } from './helpers';
+import { charge } from './money';
 import type { PlayerId } from './types';
 
 // ---------------------------------------------------------------------------
@@ -36,30 +39,73 @@ export function buy(ctx: Ctx, actorId: PlayerId): void {
   emit(ctx, { type: 'propertyBought', playerId: actorId, space: index, price: space.price });
 }
 
+/** Not buying: the player pays the base rent to the bank and the space stays unowned. */
 export function declineBuy(ctx: Ctx, actorId: PlayerId): void {
   const state = ctx.state;
   requireCurrent(state, actorId);
   requirePhase(state, 'buyDecision');
   const index = state.pendingBuy as number;
   state.pendingBuy = null;
-  if (state.config.houseRules.auctionOnDecline) state.auctionQueue.push(index);
+  charge(ctx, actorId, null, baseRent(getOwnable(state, index).price), 'rent', { penalty: true });
 }
 
 // ---------------------------------------------------------------------------
-// Auctions: bidders take turns to raise or drop out. Last one standing wins.
+// Selling to the bank
 // ---------------------------------------------------------------------------
 
-export function startAuction(ctx: Ctx, index: number): void {
+function requireOwnedFree(ctx: Ctx, actorId: PlayerId, index: number, action: string) {
+  const space = getOwnable(ctx.state, index);
+  const prop = getProp(ctx.state, index);
+  if (prop.owner !== actorId) throw new RuleError('NOT_OWNER', 'Essa propriedade não é sua.');
+  if (groupHasBuildings(ctx.state, index)) {
+    throw new RuleError('HAS_BUILDINGS', `Venda as construções do grupo antes de ${action}.`);
+  }
+  return { space, prop };
+}
+
+export function sellToBank(ctx: Ctx, actorId: PlayerId, index: number): void {
+  const player = requireManager(ctx.state, actorId, true);
+  const { space, prop } = requireOwnedFree(ctx, actorId, index, 'vender');
+  const value = bankSaleValue(space.price, prop.mortgaged);
+  prop.owner = null;
+  prop.mortgaged = false;
+  player.cash += value;
+  emit(ctx, { type: 'soldToBank', playerId: actorId, space: index, amount: value });
+  emit(ctx, { type: 'received', playerId: actorId, amount: value, reason: 'bankSale' });
+}
+
+// ---------------------------------------------------------------------------
+// Auctions: an owner puts a property up; the others take turns to raise or drop out.
+// When only the highest bidder is left, the owner accepts or rejects the bid.
+// ---------------------------------------------------------------------------
+
+export function startAuction(ctx: Ctx, actorId: PlayerId, index: number, minBid: number): void {
   const state = ctx.state;
+  requireCurrent(state, actorId);
+  requirePhase(state, 'awaitingRoll', 'awaitingEndTurn');
+  const { prop } = requireOwnedFree(ctx, actorId, index, 'leiloar');
+  if (prop.mortgaged) throw new RuleError('MORTGAGED', 'Imóvel hipotecado não pode ser leiloado. Só o banco compra.');
+  if (!Number.isInteger(minBid) || minBid < 1) throw new RuleError('INVALID_AMOUNT', 'O lance mínimo precisa ser de pelo menos D$ 1.');
   const count = state.players.length;
   const bidders: PlayerId[] = [];
-  for (let step = 1; step <= count; step++) {
+  for (let step = 1; step < count; step++) {
     const player = state.players[(state.currentPlayer + step) % count];
     if (player && !player.bankrupt) bidders.push(player.id);
   }
-  state.auction = { space: index, highBid: 0, highBidder: null, bidders, turn: 0 };
-  emit(ctx, { type: 'auctionStarted', space: index });
-  checkAuctionEnd(ctx);
+  state.auctionsHeld += 1;
+  state.auction = {
+    id: state.auctionsHeld,
+    space: index,
+    seller: actorId,
+    minBid,
+    highBid: 0,
+    highBidder: null,
+    bidders,
+    turn: 0,
+    closed: false,
+  };
+  emit(ctx, { type: 'auctionStarted', space: index, seller: actorId, minBid });
+  checkBiddingEnd(ctx);
 }
 
 function requireBidderTurn(ctx: Ctx, actorId: PlayerId) {
@@ -67,7 +113,7 @@ function requireBidderTurn(ctx: Ctx, actorId: PlayerId) {
   requirePhase(state, 'auction');
   requireAlive(state, actorId);
   const auction = state.auction;
-  if (!auction || auction.bidders[auction.turn] !== actorId) {
+  if (!auction || auction.closed || auction.bidders[auction.turn] !== actorId) {
     throw new RuleError('NOT_YOUR_TURN', 'Não é a sua vez de dar lance.');
   }
   return auction;
@@ -76,7 +122,10 @@ function requireBidderTurn(ctx: Ctx, actorId: PlayerId) {
 export function bid(ctx: Ctx, actorId: PlayerId, amount: number): void {
   const auction = requireBidderTurn(ctx, actorId);
   const player = findPlayer(ctx.state, actorId);
-  if (!Number.isInteger(amount) || amount <= auction.highBid) {
+  if (!Number.isInteger(amount) || amount < auction.minBid) {
+    throw new RuleError('BID_TOO_LOW', `O lance mínimo é D$ ${auction.minBid.toLocaleString('pt-BR')}.`);
+  }
+  if (amount <= auction.highBid) {
     throw new RuleError('BID_TOO_LOW', 'O lance precisa ser maior que o lance atual.');
   }
   if (amount > player.cash) throw new RuleError('INSUFFICIENT_FUNDS', 'Você não tem dinheiro para esse lance.');
@@ -84,7 +133,7 @@ export function bid(ctx: Ctx, actorId: PlayerId, amount: number): void {
   auction.highBidder = actorId;
   auction.turn = (auction.turn + 1) % auction.bidders.length;
   emit(ctx, { type: 'bidPlaced', playerId: actorId, amount });
-  checkAuctionEnd(ctx);
+  checkBiddingEnd(ctx);
 }
 
 export function passBid(ctx: Ctx, actorId: PlayerId): void {
@@ -92,13 +141,17 @@ export function passBid(ctx: Ctx, actorId: PlayerId): void {
   auction.bidders.splice(auction.turn, 1);
   if (auction.turn >= auction.bidders.length) auction.turn = 0;
   emit(ctx, { type: 'bidPassed', playerId: actorId });
-  checkAuctionEnd(ctx);
+  checkBiddingEnd(ctx);
 }
 
 /** Removes a player who went bankrupt from a running auction. */
 export function dropBidder(ctx: Ctx, playerId: PlayerId): void {
   const auction = ctx.state.auction;
   if (!auction) return;
+  if (auction.seller === playerId) {
+    endAuction(ctx, null);
+    return;
+  }
   const position = auction.bidders.indexOf(playerId);
   if (position < 0) return;
   auction.bidders.splice(position, 1);
@@ -107,26 +160,51 @@ export function dropBidder(ctx: Ctx, playerId: PlayerId): void {
   if (auction.highBidder === playerId) {
     auction.highBidder = null;
     auction.highBid = 0;
+    auction.closed = false;
   }
-  checkAuctionEnd(ctx);
+  checkBiddingEnd(ctx);
 }
 
-function checkAuctionEnd(ctx: Ctx): void {
+function checkBiddingEnd(ctx: Ctx): void {
+  const auction = ctx.state.auction;
+  if (!auction || auction.closed) return;
+  if (auction.bidders.length === 0) {
+    endAuction(ctx, null);
+    return;
+  }
+  if (auction.bidders.length === 1 && auction.highBidder === auction.bidders[0]) {
+    auction.closed = true;
+    emit(ctx, { type: 'biddingEnded', space: auction.space, highBidder: auction.highBidder, amount: auction.highBid });
+  }
+}
+
+export function decideAuction(ctx: Ctx, actorId: PlayerId, accept: boolean): void {
+  const state = ctx.state;
+  requirePhase(state, 'auction');
+  const auction = state.auction;
+  if (!auction || auction.seller !== actorId) throw new RuleError('NOT_SELLER', 'Só o dono decide o leilão.');
+  if (!auction.closed) throw new RuleError('AUCTION_RUNNING', 'Espere os lances terminarem.');
+  endAuction(ctx, accept ? auction.highBidder : null);
+}
+
+function endAuction(ctx: Ctx, winner: PlayerId | null): void {
   const state = ctx.state;
   const auction = state.auction;
   if (!auction) return;
-  const onlyOne = auction.bidders.length === 1 && auction.highBidder === auction.bidders[0];
-  const nobody = auction.bidders.length === 0;
-  if (!onlyOne && !nobody) return;
-
   state.auction = null;
-  const winner = nobody ? null : auction.highBidder;
   if (winner !== null) {
     findPlayer(state, winner).cash -= auction.highBid;
+    findPlayer(state, auction.seller).cash += auction.highBid;
     getProp(state, auction.space).owner = winner;
-    emit(ctx, { type: 'paid', from: winner, to: null, amount: auction.highBid, reason: 'auction' });
+    emit(ctx, { type: 'paid', from: winner, to: auction.seller, amount: auction.highBid, reason: 'auction' });
   }
-  emit(ctx, { type: 'auctionEnded', space: auction.space, winner, amount: winner ? auction.highBid : 0 });
+  emit(ctx, {
+    type: 'auctionEnded',
+    space: auction.space,
+    seller: auction.seller,
+    winner,
+    amount: winner ? auction.highBid : 0,
+  });
 }
 
 // ---------------------------------------------------------------------------

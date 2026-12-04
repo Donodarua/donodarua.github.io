@@ -68,16 +68,20 @@ export function describeEvent(state: GameState, event: GameEvent): string {
     }
     case 'propertyBought':
       return `🏠 ${name(event.playerId)} comprou ${spaceName(state, event.space)} por ${money(event.price)}.`;
+    case 'soldToBank':
+      return `🏦 ${name(event.playerId)} vendeu ${spaceName(state, event.space)} ao banco por ${money(event.amount)}.`;
     case 'auctionStarted':
-      return `🔨 Leilão de ${spaceName(state, event.space)}.`;
+      return `🔨 ${name(event.seller)} leiloa ${spaceName(state, event.space)} (lance mínimo ${money(event.minBid)}).`;
+    case 'biddingEnded':
+      return `🔨 Lances encerrados: ${name(event.highBidder)} ofereceu ${money(event.amount)}.`;
     case 'bidPlaced':
       return `${name(event.playerId)} deu lance de ${money(event.amount)}.`;
     case 'bidPassed':
       return `${name(event.playerId)} desistiu do leilão.`;
     case 'auctionEnded':
       return event.winner
-        ? `🔨 ${name(event.winner)} levou ${spaceName(state, event.space)} por ${money(event.amount)}.`
-        : `🔨 Ninguém quis ${spaceName(state, event.space)}.`;
+        ? `🔨 ${name(event.winner)} comprou ${spaceName(state, event.space)} de ${name(event.seller)} por ${money(event.amount)}.`
+        : `🔨 ${spaceName(state, event.space)} continua com ${name(event.seller)}.`;
     case 'built':
       return `🏗️ ${name(event.playerId)} construiu em ${spaceName(state, event.space)} (nível ${event.level}).`;
     case 'buildingSold':

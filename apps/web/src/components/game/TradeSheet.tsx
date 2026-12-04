@@ -28,7 +28,6 @@ export function TradeSheet({ state, myId, looks, act, onClose }: TradeSheetProps
   const trade = state.trade;
   const [form, setForm] = useState<TradeForm | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [unmortgage, setUnmortgage] = useState<number[]>([]);
 
   // Close once the proposal on screen is settled (accepted, refused or cancelled).
   const hadTrade = useRef(trade !== null);
@@ -76,21 +75,17 @@ export function TradeSheet({ state, myId, looks, act, onClose }: TradeSheetProps
     );
   } else if (trade) {
     const forMe = trade.to === myId;
-    const mortgagedForMe = trade.give.properties.filter((i) => state.properties[i]?.mortgaged);
     content = (
       <div className="flex flex-col gap-3">
         <TradeSummary state={state} trade={trade} myId={myId} looks={looks} />
-        {forMe && mortgagedForMe.length > 0 && (
-          <MortgageChoice state={state} spaces={mortgagedForMe} chosen={unmortgage} onChange={setUnmortgage} />
-        )}
         {forMe ? (
           <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
               onClick={() => {
-                const reason = whyNot(state, myId, { type: 'acceptTrade', unmortgage });
+                const reason = whyNot(state, myId, { type: 'acceptTrade' });
                 if (reason) setError(reason);
-                else act({ type: 'acceptTrade', unmortgage });
+                else act({ type: 'acceptTrade' });
               }}
               className="min-h-11 rounded-xl bg-amber-400 font-bold text-stone-900"
             >
@@ -147,7 +142,6 @@ function Composer({ state, myId, looks, form, fixedPartner, onChange, onSubmit, 
   const partner = state.players.find((p) => p.id === form.partner);
   const others = state.players.filter((p) => p.id !== myId && !p.bankrupt);
   const set = (patch: Partial<TradeForm>) => onChange({ ...form, ...patch });
-  const mortgagedAsk = form.ask.filter((i) => state.properties[i]?.mortgaged);
 
   return (
     <div className="flex flex-col gap-4 text-sm">
@@ -203,10 +197,6 @@ function Composer({ state, myId, looks, form, fixedPartner, onChange, onSubmit, 
         />
       ) : (
         <p className="text-stone-400">Escolha um jogador para ver o que ele tem.</p>
-      )}
-
-      {mortgagedAsk.length > 0 && (
-        <MortgageChoice state={state} spaces={mortgagedAsk} chosen={form.unmortgage} onChange={(unmortgage) => set({ unmortgage })} />
       )}
 
       {error && <p className="text-amber-300">⚠️ {error}</p>}
@@ -300,21 +290,6 @@ function Side({ title, state, ownerId, cash, cards, money: typed, picked, picked
   );
 }
 
-function MortgageChoice({ state, spaces, chosen, onChange }: { state: GameState; spaces: number[]; chosen: number[]; onChange: (list: number[]) => void }) {
-  return (
-    <section className="flex flex-col gap-1 rounded-xl bg-stone-800 p-3 text-sm">
-      <h3 className="font-bold">Propriedades hipotecadas que você recebe</h3>
-      <p className="text-stone-400">Marque para desfazer a hipoteca já. As outras pagam só os juros de 10% agora.</p>
-      {spaces.map((index) => (
-        <label key={index} className="flex min-h-9 items-center gap-2">
-          <input type="checkbox" checked={chosen.includes(index)} onChange={() => onChange(toggle(chosen, index))} className="h-5 w-5" />
-          {state.ruleset.board.spaces[index]?.name}
-        </label>
-      ))}
-    </section>
-  );
-}
-
 function TradeSummary({ state, trade, myId, looks }: { state: GameState; trade: Trade; myId: string; looks: Map<string, PlayerLook> }) {
   const who = (id: string) => (id === myId ? 'Você' : playerName(state, id));
   const from = looks.get(trade.from);
@@ -339,7 +314,6 @@ function Assets({ title, state, assets }: { title: string; state: GameState; ass
       <li key={i} className="flex items-center gap-1.5">
         {space?.kind === 'property' ? <span className="h-3 w-3 rounded-sm" style={{ background: groupColor(space.group) }} /> : space && spaceIcon(space)}
         {space?.name}
-        {state.properties[i]?.mortgaged && <span className="text-xs text-red-300">(hipotecada)</span>}
       </li>,
     );
   }

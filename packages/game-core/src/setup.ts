@@ -64,7 +64,7 @@ export function createGame(options: CreateGameOptions): GameState {
     turn: { hasRolled: false, canRollAgain: false, doublesInRow: 0, lastDiceTotal: 0 },
     pendingBuy: null,
     auction: null,
-    auctionQueue: [],
+    auctionsHeld: 0,
     debts: [],
     trade: null,
     overtime: { status: 'off' },

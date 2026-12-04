@@ -57,7 +57,6 @@ function NumberField({
 }
 
 const HOUSE_RULES: { key: Exclude<keyof HouseRules, 'shortModeRounds'>; label: string }[] = [
-  { key: 'auctionOnDecline', label: 'Leilão quando alguém recusa a compra' },
   { key: 'freeParkingJackpot', label: 'Parada Livre acumula impostos e multas' },
   { key: 'doubleOnExactStart', label: 'Dobro ao parar exatamente na Largada' },
   { key: 'noRentWhileOwnerJailed', label: 'Sem aluguel enquanto o dono está preso' },

@@ -2,7 +2,19 @@
 import { payDebt, declareBankruptcy } from './debt';
 import { alivePlayers, currentPlayer, deepClone, RuleError, type Ctx } from './helpers';
 import { proposeOvertime, voteOvertime } from './overtime';
-import { bid, build, buy, declineBuy, mortgage, passBid, sellBuilding, startAuction, unmortgage } from './property';
+import {
+  bid,
+  build,
+  buy,
+  decideAuction,
+  declineBuy,
+  mortgage,
+  passBid,
+  sellBuilding,
+  sellToBank,
+  startAuction,
+  unmortgage,
+} from './property';
 import { rollDie } from './rng';
 import { acceptTrade, cancelTrade, counterTrade, proposeTrade, rejectTrade } from './trade';
 import { advanceTurn, endTurn, finishGame, payJailFine, roll, useJailCard } from './turn';
@@ -44,6 +56,12 @@ function dispatch(ctx: Ctx, action: Action): void {
       return buy(ctx, actor);
     case 'declineBuy':
       return declineBuy(ctx, actor);
+    case 'sellToBank':
+      return sellToBank(ctx, actor, action.space);
+    case 'startAuction':
+      return startAuction(ctx, actor, action.space, action.minBid);
+    case 'decideAuction':
+      return decideAuction(ctx, actor, action.accept);
     case 'bid':
       return bid(ctx, actor, action.amount);
     case 'passBid':
@@ -67,7 +85,7 @@ function dispatch(ctx: Ctx, action: Action): void {
     case 'counterTrade':
       return counterTrade(ctx, actor, action);
     case 'acceptTrade':
-      return acceptTrade(ctx, actor, action.unmortgage);
+      return acceptTrade(ctx, actor);
     case 'rejectTrade':
       return rejectTrade(ctx, actor);
     case 'cancelTrade':
@@ -87,7 +105,7 @@ function dispatch(ctx: Ctx, action: Action): void {
   }
 }
 
-/** After every action: end the game, start queued auctions, skip bankrupt players. */
+/** After every action: end the game, skip bankrupt players. */
 function settle(ctx: Ctx): void {
   const state = ctx.state;
   for (;;) {
@@ -98,13 +116,6 @@ function settle(ctx: Ctx): void {
       return;
     }
     if (state.debts.length > 0) return;
-    if (!state.auction) {
-      const next = state.auctionQueue.shift();
-      if (next !== undefined) {
-        startAuction(ctx, next);
-        continue;
-      }
-    }
     if (state.auction) return;
     if (currentPlayer(state).bankrupt) {
       advanceTurn(ctx);

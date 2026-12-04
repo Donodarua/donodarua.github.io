@@ -65,7 +65,6 @@ export interface Ruleset {
 // ---------------------------------------------------------------------------
 
 export interface HouseRules {
-  auctionOnDecline: boolean;
   freeParkingJackpot: boolean;
   doubleOnExactStart: boolean;
   noRentWhileOwnerJailed: boolean;
@@ -128,14 +127,22 @@ export interface Debt {
   toPot: boolean;
 }
 
+/** An owner auctions one of their properties; the other players bid. */
 export interface Auction {
+  /** Counts auctions in the game, so the UI can tell two auctions of the same space apart. */
+  id: number;
   space: number;
+  seller: PlayerId;
+  /** The first bid must be at least this. */
+  minBid: number;
   highBid: number;
   highBidder: PlayerId | null;
   /** Players still bidding, in turn order. */
   bidders: PlayerId[];
   /** Index in `bidders` of who must bid or pass now. */
   turn: number;
+  /** Bidding is over; the seller accepts or rejects the highest bid. */
+  closed: boolean;
 }
 
 export interface TradeAssets {
@@ -151,8 +158,6 @@ export interface Trade {
   give: TradeAssets;
   /** What `from` receives. */
   receive: TradeAssets;
-  /** Mortgaged properties `from` receives and will unmortgage right away. */
-  fromUnmortgage: number[];
 }
 
 export type OvertimeState =
@@ -178,7 +183,7 @@ export interface GameState {
   turn: TurnState;
   pendingBuy: number | null;
   auction: Auction | null;
-  auctionQueue: number[];
+  auctionsHeld: number;
   debts: Debt[];
   trade: Trade | null;
   overtime: OvertimeState;
@@ -204,16 +209,17 @@ export type Phase =
 export interface TradeOffer {
   give: TradeAssets;
   receive: TradeAssets;
-  /** Mortgaged properties in `receive` that the proposer unmortgages right away. */
-  unmortgage: number[];
 }
 
 export type ActionBody =
   | { type: 'roll' }
   | { type: 'buy' }
   | { type: 'declineBuy' }
+  | { type: 'sellToBank'; space: number }
+  | { type: 'startAuction'; space: number; minBid: number }
   | { type: 'bid'; amount: number }
   | { type: 'passBid' }
+  | { type: 'decideAuction'; accept: boolean }
   | { type: 'build'; space: number }
   | { type: 'sellBuilding'; space: number }
   | { type: 'mortgage'; space: number }
@@ -223,7 +229,7 @@ export type ActionBody =
   | { type: 'endTurn' }
   | ({ type: 'proposeTrade'; to: PlayerId } & TradeOffer)
   | ({ type: 'counterTrade' } & TradeOffer)
-  | { type: 'acceptTrade'; unmortgage: number[] }
+  | { type: 'acceptTrade' }
   | { type: 'rejectTrade' }
   | { type: 'cancelTrade' }
   | { type: 'payDebt' }
@@ -253,14 +259,17 @@ export type GameEvent =
   | { type: 'wentToJail'; playerId: PlayerId }
   | { type: 'leftJail'; playerId: PlayerId; how: 'doubles' | 'fine' | 'card' }
   | { type: 'paid'; from: PlayerId; to: PlayerId | null; amount: number; reason: PaymentReason }
-  | { type: 'received'; playerId: PlayerId; amount: number; reason: 'card' | 'freeParking' | 'mortgage' | 'buildingSold' }
+  | { type: 'received'; playerId: PlayerId; amount: number; reason: 'card' | 'freeParking' | 'mortgage' | 'buildingSold' | 'bankSale' }
   | { type: 'debtCreated'; debtor: PlayerId; creditor: PlayerId | null; amount: number }
   | { type: 'cardDrawn'; playerId: PlayerId; deck: DeckKind; cardId: string }
   | { type: 'propertyBought'; playerId: PlayerId; space: number; price: number }
-  | { type: 'auctionStarted'; space: number }
+  | { type: 'soldToBank'; playerId: PlayerId; space: number; amount: number }
+  | { type: 'auctionStarted'; space: number; seller: PlayerId; minBid: number }
   | { type: 'bidPlaced'; playerId: PlayerId; amount: number }
   | { type: 'bidPassed'; playerId: PlayerId }
-  | { type: 'auctionEnded'; space: number; winner: PlayerId | null; amount: number }
+  | { type: 'biddingEnded'; space: number; highBidder: PlayerId; amount: number }
+  /** winner null: nobody bid, or the seller rejected the highest bid. */
+  | { type: 'auctionEnded'; space: number; seller: PlayerId; winner: PlayerId | null; amount: number }
   | { type: 'built'; playerId: PlayerId; space: number; level: number }
   | { type: 'buildingSold'; playerId: PlayerId; space: number; level: number }
   | { type: 'mortgaged'; playerId: PlayerId; space: number }

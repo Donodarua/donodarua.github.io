@@ -1,5 +1,7 @@
-// A player's properties, grouped by color. For your own: build, sell, mortgage and unmortgage.
+// A player's properties, grouped by color. For your own: build, sell buildings, mortgage,
+// sell to the bank and put up for auction.
 import {
+  bankSaleValue,
   groupSpaces,
   mortgageValue,
   netWorth,
@@ -65,6 +67,10 @@ function grouped(state: GameState, owner: string): Group[] {
 
 export function PropertiesSheet({ state, myId, ownerId, looks, act, onClose }: PropertiesSheetProps) {
   const [hint, setHint] = useState<{ index: number; text: string } | null>(null);
+  /** The space whose auction form is open, and the typed minimum bid. */
+  const [auctionForm, setAuctionForm] = useState<{ index: number; minBid: string } | null>(null);
+  /** Selling to the bank takes a second tap. (No window.confirm: it would freeze the host's tab.) */
+  const [confirmSale, setConfirmSale] = useState<number | null>(null);
   if (!ownerId) return null;
   const owner = state.players.find((p) => p.id === ownerId);
   const look = looks.get(ownerId);
@@ -166,7 +172,55 @@ export function PropertiesSheet({ state, myId, ownerId, looks, act, onClose }: P
                           Hipotecar (+{money(mortgageValue(space.price))})
                         </Small>
                       )}
+                      <Small
+                        blocked={whyNot(state, myId, { type: 'sellToBank', space: index }) !== null}
+                        onClick={() => {
+                          const reason = whyNot(state, myId, { type: 'sellToBank', space: index });
+                          if (reason) return setHint({ index, text: reason });
+                          if (confirmSale !== index) return setConfirmSale(index);
+                          setConfirmSale(null);
+                          tryAct(index, { type: 'sellToBank', space: index });
+                        }}
+                      >
+                        {confirmSale === index ? '✅ Confirmar venda' : '🏦 Vender ao banco'} (+{money(bankSaleValue(space.price, prop.mortgaged))})
+                      </Small>
+                      {!prop.mortgaged && (
+                        <Small
+                          blocked={whyNot(state, myId, { type: 'startAuction', space: index, minBid: 1 }) !== null}
+                          onClick={() => {
+                            const reason = whyNot(state, myId, { type: 'startAuction', space: index, minBid: 1 });
+                            if (reason) return setHint({ index, text: reason });
+                            setHint(null);
+                            setAuctionForm(auctionForm?.index === index ? null : { index, minBid: String(space.price) });
+                          }}
+                        >
+                          🔨 Leiloar
+                        </Small>
+                      )}
                     </div>
+                  )}
+                  {mine && auctionForm?.index === index && (
+                    <form
+                      className="mt-2 flex flex-col gap-2 rounded-lg bg-stone-900 p-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        tryAct(index, { type: 'startAuction', space: index, minBid: Number(auctionForm.minBid) });
+                      }}
+                    >
+                      <label className="flex items-center gap-2">
+                        <span className="shrink-0">Lance mínimo D$</span>
+                        <input
+                          value={auctionForm.minBid}
+                          onChange={(e) => setAuctionForm({ index, minBid: e.target.value.replace(/\D/g, '') })}
+                          inputMode="numeric"
+                          className="min-h-10 min-w-0 flex-1 rounded-lg border-2 border-stone-600 bg-stone-800 px-3 outline-none focus:border-amber-400"
+                        />
+                      </label>
+                      <p className="text-xs text-stone-400">Os outros jogadores dão lances. No fim, você aceita ou recusa o maior lance.</p>
+                      <button type="submit" className="min-h-10 rounded-lg bg-amber-400 font-bold text-stone-900">
+                        Abrir leilão
+                      </button>
+                    </form>
                   )}
                   {hint?.index === index && <p className="mt-2 text-xs text-amber-300">⚠️ {hint.text}</p>}
                 </div>

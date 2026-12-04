@@ -29,7 +29,7 @@ describe('career stats', () => {
       { type: 'built', playerId: 'ana', space: BECO, level: 5 },
       { type: 'wentToJail', playerId: 'ana' },
       { type: 'tradeAccepted', from: 'beto', to: 'ana' },
-      { type: 'auctionEnded', space: VIELA, winner: 'ana', amount: 400 },
+      { type: 'auctionEnded', space: VIELA, seller: 'beto', winner: 'ana', amount: 400 },
       { type: 'bankrupt', playerId: 'caio', creditor: 'ana' },
     ];
     const { record } = feed(emptyCareer(), newGame(), events);

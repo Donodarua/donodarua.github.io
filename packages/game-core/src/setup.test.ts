@@ -52,9 +52,8 @@ describe('board data (REGRAS.md, Anexo A)', () => {
 });
 
 describe('createConfig', () => {
-  it('defaults to 15.000 starting money, auction on decline and 10 rounds of 2x overtime', () => {
+  it('defaults to 15.000 starting money and 10 rounds of 2x overtime', () => {
     expect(DEFAULT_CONFIG.startingMoney).toBe(15_000);
-    expect(DEFAULT_CONFIG.houseRules.auctionOnDecline).toBe(true);
     expect(DEFAULT_CONFIG.overtime).toEqual({ enabled: true, rounds: 10, multiplier: 2 });
   });
 

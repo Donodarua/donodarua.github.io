@@ -42,9 +42,6 @@ describe('turn', () => {
     state = act(state, 'ana', { type: 'roll' }, [[1, 1]]).state; // 2: Revés (pays 150)
     state = act(state, 'ana', { type: 'roll' }, [[2, 2]]).state; // 6: Rua do Varal
     state = act(state, 'ana', { type: 'declineBuy' }).state;
-    state = act(state, 'beto', { type: 'passBid' }).state;
-    state = act(state, 'caio', { type: 'passBid' }).state;
-    state = act(state, 'ana', { type: 'passBid' }).state;
     const { state: after, events } = act(state, 'ana', { type: 'roll' }, [[3, 3]]);
     expect(types(events)).toContain('wentToJail');
     expect(player(after, 'ana').position).toBe(10);

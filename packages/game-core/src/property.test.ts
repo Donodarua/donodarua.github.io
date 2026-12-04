@@ -32,53 +32,146 @@ describe('buying', () => {
   });
 });
 
-describe('auction', () => {
-  function declined() {
-    let state = act(newGame(), 'ana', { type: 'roll' }, [[2, 4]]).state;
+describe('declining to buy', () => {
+  it('pays the base rent (5% of the price) to the bank and the space stays unowned', () => {
+    let state = act(newGame(), 'ana', { type: 'roll' }, [[2, 4]]).state; // Rua do Varal, 1.000
+    const result = act(state, 'ana', { type: 'declineBuy' });
+    state = result.state;
+    expect(player(state, 'ana').cash).toBe(15_000 - 50);
+    expect(prop(state, VARAL).owner).toBeNull();
+    expect(state.auction).toBeNull();
+    expect(getPhase(state)).toBe('awaitingEndTurn');
+    expect(result.events).toContainEqual({ type: 'paid', from: 'ana', to: null, amount: 50, reason: 'rent' });
+  });
+
+  it('works for metro lines and utilities too', () => {
+    const metro = place(newGame(), 'ana', 0);
+    let state = act(metro, 'ana', { type: 'roll' }, [[1, 4]]).state; // Metrô Linha Norte, 2.000
+    expect(player(act(state, 'ana', { type: 'declineBuy' }).state, 'ana').cash).toBe(15_000 - 100);
+    state = act(place(newGame(), 'ana', 7), 'ana', { type: 'roll' }, [[2, 3]]).state; // Força e Luz, 1.500
+    expect(player(act(state, 'ana', { type: 'declineBuy' }).state, 'ana').cash).toBe(15_000 - 75);
+  });
+
+  it('doubles during Hora Extra and becomes a debt without cash', () => {
+    let state = newGame();
+    state.overtime = { status: 'active', endsAtRound: 20 };
+    state = act(state, 'ana', { type: 'roll' }, [[2, 4]]).state;
+    expect(player(act(state, 'ana', { type: 'declineBuy' }).state, 'ana').cash).toBe(15_000 - 100);
+
+    state = act(setCash(newGame(), 'ana', 20), 'ana', { type: 'roll' }, [[2, 4]]).state;
     state = act(state, 'ana', { type: 'declineBuy' }).state;
-    return state;
+    expect(getPhase(state)).toBe('debt');
+    expect(state.debts).toEqual([{ debtor: 'ana', creditor: null, amount: 50, toPot: false }]);
+  });
+});
+
+describe('selling to the bank', () => {
+  it('the bank pays the list price and the space becomes unowned', () => {
+    const state = give(newGame(), 'ana', [VARAL]);
+    const result = act(state, 'ana', { type: 'sellToBank', space: VARAL });
+    expect(prop(result.state, VARAL).owner).toBeNull();
+    expect(player(result.state, 'ana').cash).toBe(16_000);
+    expect(types(result.events)).toContain('soldToBank');
+  });
+
+  it('a mortgaged property sells for 25% of the price', () => {
+    let state = give(newGame(), 'ana', [VARAL]);
+    state = act(state, 'ana', { type: 'mortgage', space: VARAL }).state; // +500
+    state = act(state, 'ana', { type: 'sellToBank', space: VARAL }).state; // +250
+    expect(player(state, 'ana').cash).toBe(15_750);
+    expect(prop(state, VARAL)).toEqual({ owner: null, level: 0, mortgaged: false });
+  });
+
+  it('needs the buildings of the group sold first, and only your own property', () => {
+    const state = give(newGame(), 'ana', [BECO, VIELA], 1);
+    expect(fail(state, 'ana', { type: 'sellToBank', space: BECO })).toBe('HAS_BUILDINGS');
+    expect(fail(give(newGame(), 'beto', [VARAL]), 'ana', { type: 'sellToBank', space: VARAL })).toBe('NOT_OWNER');
+  });
+
+  it('only on your own turn, unless you are in debt', () => {
+    const state = give(newGame(), 'beto', [VARAL]);
+    expect(fail(state, 'beto', { type: 'sellToBank', space: VARAL })).toBe('NOT_YOUR_TURN');
+  });
+});
+
+describe('auction', () => {
+  // Ana auctions her Rua do Varal (list price 1.000) with a minimum bid of 800.
+  function opened(minBid = 800) {
+    return act(give(newGame(), 'ana', [VARAL]), 'ana', { type: 'startAuction', space: VARAL, minBid }).state;
   }
 
-  it('declining starts an auction with everyone, starting after the current player', () => {
-    const state = declined();
+  it('only the other players bid, starting after the owner', () => {
+    const state = opened();
     expect(getPhase(state)).toBe('auction');
-    expect(state.auction?.bidders).toEqual(['beto', 'caio', 'ana']);
+    expect(state.auction).toMatchObject({ seller: 'ana', minBid: 800, bidders: ['beto', 'caio'], closed: false });
   });
 
-  it('the last bidder standing pays and takes the property', () => {
-    let state = declined();
-    state = act(state, 'beto', { type: 'bid', amount: 300 }).state;
-    state = act(state, 'caio', { type: 'bid', amount: 500 }).state;
-    state = act(state, 'ana', { type: 'passBid' }).state;
-    state = act(state, 'beto', { type: 'passBid' }).state;
-    expect(state.auction).toBeNull();
-    expect(prop(state, VARAL).owner).toBe('caio');
-    expect(player(state, 'caio').cash).toBe(14_500);
-    expect(getPhase(state)).toBe('awaitingEndTurn');
-  });
-
-  it('if nobody bids the property stays unowned', () => {
-    let state = declined();
-    state = act(state, 'beto', { type: 'passBid' }).state;
-    state = act(state, 'caio', { type: 'passBid' }).state;
-    state = act(state, 'ana', { type: 'passBid' }).state;
-    expect(prop(state, VARAL).owner).toBeNull();
-  });
-
-  it('bids must go up, fit in the cash, and follow the turn order', () => {
-    let state = declined();
-    expect(fail(state, 'caio', { type: 'bid', amount: 100 })).toBe('NOT_YOUR_TURN');
-    state = act(state, 'beto', { type: 'bid', amount: 100 }).state;
-    expect(fail(state, 'caio', { type: 'bid', amount: 100 })).toBe('BID_TOO_LOW');
+  it('the first bid must reach the minimum, then each bid must go up and fit in the cash', () => {
+    let state = opened();
+    expect(fail(state, 'caio', { type: 'bid', amount: 900 })).toBe('NOT_YOUR_TURN');
+    expect(fail(state, 'beto', { type: 'bid', amount: 700 })).toBe('BID_TOO_LOW');
+    state = act(state, 'beto', { type: 'bid', amount: 800 }).state;
+    expect(fail(state, 'caio', { type: 'bid', amount: 800 })).toBe('BID_TOO_LOW');
     expect(fail(state, 'caio', { type: 'bid', amount: 99_999 })).toBe('INSUFFICIENT_FUNDS');
   });
 
-  it('with the house rule off, declining leaves the property unowned', () => {
-    let state = act(newGame({ houseRules: { auctionOnDecline: false } }), 'ana', { type: 'roll' }, [[2, 4]]).state;
-    state = act(state, 'ana', { type: 'declineBuy' }).state;
+  it('when only the top bidder is left, the owner accepts: the buyer pays the owner', () => {
+    let state = opened();
+    state = act(state, 'beto', { type: 'bid', amount: 800 }).state;
+    state = act(state, 'caio', { type: 'bid', amount: 1_200 }).state;
+    const ended = act(state, 'beto', { type: 'passBid' });
+    state = ended.state;
+    expect(state.auction?.closed).toBe(true);
+    expect(types(ended.events)).toContain('biddingEnded');
+    expect(fail(state, 'caio', { type: 'bid', amount: 1_300 })).toBe('NOT_YOUR_TURN');
+    expect(fail(state, 'caio', { type: 'decideAuction', accept: true })).toBe('NOT_SELLER');
+
+    state = act(state, 'ana', { type: 'decideAuction', accept: true }).state;
     expect(state.auction).toBeNull();
-    expect(prop(state, VARAL).owner).toBeNull();
-    expect(getPhase(state)).toBe('awaitingEndTurn');
+    expect(prop(state, VARAL).owner).toBe('caio');
+    expect(player(state, 'caio').cash).toBe(13_800);
+    expect(player(state, 'ana').cash).toBe(16_200);
+    expect(getPhase(state)).toBe('awaitingRoll');
+  });
+
+  it('the owner can reject the highest bid and keep the property', () => {
+    let state = opened();
+    state = act(state, 'beto', { type: 'bid', amount: 800 }).state;
+    expect(fail(state, 'ana', { type: 'decideAuction', accept: false })).toBe('AUCTION_RUNNING');
+    state = act(state, 'caio', { type: 'passBid' }).state;
+    state = act(state, 'ana', { type: 'decideAuction', accept: false }).state;
+    expect(prop(state, VARAL).owner).toBe('ana');
+    expect(player(state, 'beto').cash).toBe(15_000);
+    expect(player(state, 'ana').cash).toBe(15_000);
+  });
+
+  it('if nobody bids, the property stays with the owner', () => {
+    let state = opened();
+    state = act(state, 'beto', { type: 'passBid' }).state;
+    const result = act(state, 'caio', { type: 'passBid' });
+    expect(result.state.auction).toBeNull();
+    expect(prop(result.state, VARAL).owner).toBe('ana');
+    expect(result.events).toContainEqual({ type: 'auctionEnded', space: VARAL, seller: 'ana', winner: null, amount: 0 });
+  });
+
+  it('only your own property, on your turn, not mortgaged, no buildings in the group, minimum of at least 1', () => {
+    const state = give(newGame(), 'ana', [VARAL]);
+    expect(fail(state, 'beto', { type: 'startAuction', space: VARAL, minBid: 100 })).toBe('NOT_YOUR_TURN');
+    expect(fail(give(newGame(), 'beto', [VARAL]), 'ana', { type: 'startAuction', space: VARAL, minBid: 100 })).toBe('NOT_OWNER');
+    expect(fail(state, 'ana', { type: 'startAuction', space: VARAL, minBid: 0 })).toBe('INVALID_AMOUNT');
+    const mortgaged = give(newGame(), 'ana', [VARAL]);
+    prop(mortgaged, VARAL).mortgaged = true;
+    expect(fail(mortgaged, 'ana', { type: 'startAuction', space: VARAL, minBid: 100 })).toBe('MORTGAGED');
+    expect(fail(give(newGame(), 'ana', [BECO, VIELA], 1), 'ana', { type: 'startAuction', space: BECO, minBid: 100 })).toBe('HAS_BUILDINGS');
+  });
+
+  it('each auction gets a new id', () => {
+    let state = opened();
+    expect(state.auction?.id).toBe(1);
+    state = act(state, 'beto', { type: 'passBid' }).state;
+    state = act(state, 'caio', { type: 'passBid' }).state;
+    state = act(state, 'ana', { type: 'startAuction', space: VARAL, minBid: 500 }).state;
+    expect(state.auction?.id).toBe(2);
   });
 });
 
@@ -208,12 +301,12 @@ describe('mortgage', () => {
     expect(fail(state, 'ana', { type: 'mortgage', space: VIELA })).toBe('HAS_BUILDINGS');
   });
 
-  it('unmortgaging costs the mortgage plus 10%', () => {
+  it('unmortgaging costs the mortgage plus 20%', () => {
     const state = give(newGame(), 'ana', [VARAL]);
     prop(state, VARAL).mortgaged = true;
     const after = act(state, 'ana', { type: 'unmortgage', space: VARAL }).state;
     expect(prop(after, VARAL).mortgaged).toBe(false);
-    expect(player(after, 'ana').cash).toBe(15_000 - 550);
+    expect(player(after, 'ana').cash).toBe(15_000 - 600);
   });
 
   it('only the owner can mortgage', () => {

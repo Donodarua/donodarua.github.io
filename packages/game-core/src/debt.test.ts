@@ -21,6 +21,23 @@ describe('debts', () => {
     expect(fail(state, 'ana', { type: 'endTurn' })).toBe('WRONG_PHASE');
   });
 
+  it('the debtor can sell a property to the bank to pay', () => {
+    let state = inDebt();
+    state = act(state, 'ana', { type: 'sellToBank', space: VARAL }).state;
+    state = act(state, 'ana', { type: 'payDebt' }).state;
+    expect(player(state, 'ana').cash).toBe(900);
+    expect(prop(state, VARAL).owner).toBeNull();
+  });
+
+  it('selling to the bank counts before bankruptcy is allowed', () => {
+    // Debt 600, cash 50: mortgaging Varal (+500) would not be enough, selling it (+1.000) is.
+    const state = give(newGame(), 'beto', [1, VIELA], 2); // Viela rent with 2 houses = 600
+    give(state, 'ana', [VARAL]);
+    setCash(state, 'ana', 50);
+    const after = act(state, 'ana', { type: 'roll' }, [[1, 2]]).state;
+    expect(fail(after, 'ana', { type: 'declareBankruptcy' })).toBe('CAN_STILL_PAY');
+  });
+
   it('the debtor raises money by mortgaging and then pays', () => {
     let state = inDebt();
     expect(fail(state, 'ana', { type: 'payDebt' })).toBe('INSUFFICIENT_FUNDS');
@@ -53,13 +70,13 @@ describe('debts', () => {
     expect(player(after, 'ana').bankrupt).toBe(true);
     expect(prop(after, VARAL).owner).toBe('beto');
     expect(player(after, 'beto').jailFreeCards).toEqual(['luck-13']);
-    // +300 cash from Ana, -50 interest on the mortgaged Rua do Varal.
-    expect(player(after, 'beto').cash).toBe(15_250);
+    // +300 cash from Ana, -100 interest (20%) on the mortgaged Rua do Varal.
+    expect(player(after, 'beto').cash).toBe(15_200);
     expect(after.players[after.currentPlayer]?.id).toBe('beto');
     expect(types(result.events)).toContain('turnStarted');
   });
 
-  it('bankrupt to the bank: properties go to auction, buildings and cash are lost', () => {
+  it('bankrupt to the bank: properties go back to the bank unowned, buildings and cash are lost', () => {
     const state = give(newGame(), 'ana', [VARAL]);
     setCash(state, 'ana', 100);
     place(state, 'ana', 1); // +3 = Imposto de Renda (2.000)
@@ -67,11 +84,7 @@ describe('debts', () => {
     after = act(after, 'ana', { type: 'declareBankruptcy' }).state;
 
     expect(prop(after, VARAL).owner).toBeNull();
-    expect(getPhase(after)).toBe('auction');
-    expect(after.auction?.bidders).toEqual(['beto', 'caio']);
-    after = act(after, 'beto', { type: 'bid', amount: 200 }).state;
-    after = act(after, 'caio', { type: 'passBid' }).state;
-    expect(prop(after, VARAL).owner).toBe('beto');
+    expect(after.auction).toBeNull();
     expect(after.players[after.currentPlayer]?.id).toBe('beto');
     expect(getPhase(after)).toBe('awaitingRoll');
   });

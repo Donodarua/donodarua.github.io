@@ -1,5 +1,5 @@
 // Details of one board space: price, rent table, buildings, owner.
-import { mortgageValue, rentFor, type GameState } from '@dono-da-rua/game-core';
+import { baseRent, mortgageValue, rentFor, type GameState } from '@dono-da-rua/game-core';
 import { groupColor, GROUP_LABELS, spaceIcon } from '../../game/board-style';
 import type { PlayerLook } from '../../game/players';
 import { money } from '../../game/text';
@@ -48,6 +48,11 @@ export function SpaceSheet({ state, index, looks, onClose }: SpaceSheetProps) {
             <span>
               Hipoteca: <b>{money(mortgageValue(space.price))}</b>
             </span>
+            {!state.properties[index]?.owner && (
+              <span>
+                Aluguel sem dono: <b>{money(baseRent(space.price))}</b>
+              </span>
+            )}
             {space.kind === 'property' && (
               <span>
                 Construção: <b>{money(space.buildCost)}</b> cada

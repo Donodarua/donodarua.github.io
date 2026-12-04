@@ -11,7 +11,6 @@ export const DEFAULT_CONFIG: GameConfig = {
   passStartAmount: 2_000,
   jailFine: 500,
   houseRules: {
-    auctionOnDecline: true,
     freeParkingJackpot: false,
     doubleOnExactStart: false,
     noRentWhileOwnerJailed: false,

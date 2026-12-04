@@ -46,7 +46,6 @@ export function GameInfoSheet({ state, myId, log, act, onClose }: GameInfoSheetP
         <section className="flex flex-col gap-1 rounded-xl bg-stone-800 p-3 text-stone-300">
           <h3 className="font-bold text-stone-100">Regras desta sala</h3>
           <span>Largada: {money(config.passStartAmount)} · Fiança: {money(config.jailFine)}</span>
-          <span>{rules.auctionOnDecline ? '✅' : '❌'} Leilão quando alguém não compra</span>
           <span>
             {rules.freeParkingJackpot ? '✅' : '❌'} Prêmio na Parada Livre
             {rules.freeParkingJackpot && ` (acumulado: ${money(state.freeParkingPot)})`}
