@@ -3,6 +3,7 @@ import type { GameState } from '@dono-da-rua/game-core';
 import type { PlayerLook } from '../../game/players';
 import { money } from '../../game/text';
 import type { MoneyPop } from '../../hooks/useAnimatedGame';
+import type { Reaction } from '../../net/protocol';
 import { Avatar } from '../PlayerCard';
 
 interface PlayersBarProps {
@@ -10,16 +11,18 @@ interface PlayersBarProps {
   myId: string;
   looks: Map<string, PlayerLook>;
   pops: MoneyPop[];
+  reactions: Reaction[];
   onPick: (playerId: string) => void;
 }
 
-export function PlayersBar({ state, myId, looks, pops, onPick }: PlayersBarProps) {
+export function PlayersBar({ state, myId, looks, pops, reactions, onPick }: PlayersBarProps) {
   const current = state.players[state.currentPlayer]?.id;
   return (
     <div className="-mx-2 flex gap-2 overflow-x-auto px-2 pt-5 pb-1 sm:-mx-4 sm:px-4">
       {state.players.map((player) => {
         const look = looks.get(player.id);
         const isCurrent = player.id === current && state.status === 'playing';
+        const reaction = reactions.filter((r) => r.playerId === player.id).at(-1);
         return (
           <button
             key={player.id}
@@ -34,6 +37,14 @@ export function PlayersBar({ state, myId, looks, pops, onPick }: PlayersBarProps
                 <Avatar profile={look.profile} size={32} />
               ) : (
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-stone-600">{look?.pawn}</span>
+              )}
+              {reaction && (
+                <span
+                  key={reaction.id}
+                  className="animate-reaction-bubble absolute -top-5 -left-1 z-10 rounded-full bg-white px-1 text-xl leading-tight shadow-lg"
+                >
+                  {reaction.emoji}
+                </span>
               )}
               <span
                 className="absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full text-[10px]"

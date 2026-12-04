@@ -19,13 +19,16 @@ import {
   CHAT_MAX_LENGTH,
   HEARTBEAT_INTERVAL_MS,
   isGuestMessage,
+  REACTION_COOLDOWN_MS,
+  REACTIONS,
   type ChatMessage,
   type GuestMessage,
   type HostMessage,
   type LobbyView,
+  type Reaction,
 } from './protocol';
 import { generateRoomCode, hostPeerId } from './room-code';
-import { appendLog, ViewStore, type HostControls, type Session, type SessionView } from './session';
+import { appendLog, appendReaction, cleanAchievements, ViewStore, type HostControls, type Session, type SessionView } from './session';
 import { clearHostRoom, randomId, saveHostRoom, type KeyValueStore, type SavedHostRoom } from './storage';
 import { TransportError, type Connection, type Transport } from './transport';
 
@@ -43,6 +46,8 @@ export interface HostOptions {
   transport: Transport;
   store: KeyValueStore;
   profile: Profile;
+  /** The host's own unlocked achievements. */
+  achievements?: readonly string[];
   /** Reopen a room saved before a reload. */
   resume?: SavedHostRoom;
   random?: () => number;
@@ -62,6 +67,8 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
   private game: GameState | null = null;
   private chat: ChatMessage[] = [];
   private readonly connectionOwner = new Map<Connection, string>();
+  private readonly lastReaction = new Map<string, number>();
+  private myAchievements: readonly string[];
   private heartbeat: ReturnType<typeof setInterval> | null = null;
   private closed = false;
 
@@ -77,6 +84,7 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
       log: [],
       logSeq: 0,
       chat: [],
+      reactions: [],
       error: null,
       notice: null,
     });
@@ -84,6 +92,7 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
     this.store = options.store;
     this.random = options.random ?? Math.random;
     this.now = options.now ?? Date.now;
+    this.myAchievements = options.achievements ?? [];
   }
 
   /** Registers the room on the network. A taken code is replaced by a new one (unless resuming). */
@@ -156,9 +165,14 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
     this.postChat(this.me().id, text);
   }
 
-  updateProfile(profile: Profile): void {
-    const error = this.applyProfile(this.me(), profile);
+  updateProfile(profile: Profile, achievements: readonly string[]): void {
+    this.myAchievements = achievements;
+    const error = this.applyProfile(this.me(), profile, achievements);
     this.update({ error });
+  }
+
+  react(emoji: string): void {
+    this.postReaction(this.me().id, emoji);
   }
 
   setInVoice(inVoice: boolean): void {
@@ -196,6 +210,7 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
     this.game = createGame({
       players: this.players.map((p) => ({ id: p.id, name: p.profile.name, isBot: false })),
       seed: Math.floor(this.random() * 2 ** 31),
+      id: randomId(),
       config: this.config,
     });
     this.broadcast({ t: 'state', state: this.game, events: [] });
@@ -249,7 +264,7 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
         this.postChat(player.id, message.text);
         return;
       case 'updateProfile': {
-        const error = this.applyProfile(player, message.profile);
+        const error = this.applyProfile(player, message.profile, cleanAchievements(message.achievements));
         if (error) this.send(connection, { t: 'error', message: error });
         return;
       }
@@ -257,11 +272,14 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
         player.inVoice = message.inVoice === true;
         this.refresh();
         return;
+      case 'react':
+        this.postReaction(player.id, message.emoji);
+        return;
     }
   }
 
   private handleHello(connection: Connection, message: Extract<GuestMessage, { t: 'hello' }>): void {
-    const result = validateProfile(message.profile);
+    const result = validateProfile(message.profile, cleanAchievements(message.achievements));
     if (!result.ok) {
       this.reject(connection, 'invalidProfile', result.message);
       return;
@@ -353,8 +371,18 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
     this.persist();
   }
 
-  private applyProfile(player: HostPlayer, profile: unknown): string | null {
-    const result = validateProfile(profile);
+  private postReaction(playerId: string, emoji: unknown): void {
+    if (!this.game || typeof emoji !== 'string' || !(REACTIONS as readonly string[]).includes(emoji)) return;
+    const at = this.now();
+    if (at - (this.lastReaction.get(playerId) ?? -Infinity) < REACTION_COOLDOWN_MS) return;
+    this.lastReaction.set(playerId, at);
+    const reaction: Reaction = { id: randomId(6), playerId, emoji, at };
+    this.broadcast({ t: 'reaction', reaction });
+    this.update({ reactions: appendReaction(this.getView().reactions, reaction) });
+  }
+
+  private applyProfile(player: HostPlayer, profile: unknown, achievements: readonly string[]): string | null {
+    const result = validateProfile(profile, achievements);
     if (!result.ok) return result.message;
     player.profile = this.withFreeColor(player, result.profile);
     this.refresh();

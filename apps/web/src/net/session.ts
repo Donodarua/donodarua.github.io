@@ -2,9 +2,10 @@
 import type { ActionBody, GameEvent, GameState } from '@dono-da-rua/game-core';
 import type { ConfigOverrides } from '@dono-da-rua/game-core';
 import type { Profile } from '../profile/types';
-import type { ChatMessage, LobbyView } from './protocol';
+import type { ChatMessage, LobbyView, Reaction } from './protocol';
 
 export const EVENT_LOG_SIZE = 200;
+export const REACTION_LOG_SIZE = 12;
 
 export type SessionStatus = 'connecting' | 'open' | 'hostLost' | 'rejected' | 'failed';
 
@@ -22,6 +23,8 @@ export interface SessionView {
   /** Total events ever appended to `log`; lets the UI tell which events are new. */
   logSeq: number;
   chat: ChatMessage[];
+  /** Most recent quick reactions, oldest first. */
+  reactions: Reaction[];
   /** Last error caused by this player's own action. */
   error: string | null;
   /** Why the room was refused or could not open. */
@@ -33,7 +36,9 @@ export interface Session {
   subscribe(listener: () => void): () => void;
   act(action: ActionBody): void;
   sendChat(text: string): void;
-  updateProfile(profile: Profile): void;
+  /** `achievements` lets the host accept the items they unlock. */
+  updateProfile(profile: Profile, achievements: readonly string[]): void;
+  react(emoji: string): void;
   setInVoice(inVoice: boolean): void;
   clearError(): void;
   leave(): void;
@@ -62,6 +67,15 @@ export class ViewStore<T> {
     this.view = { ...this.view, ...patch };
     this.listeners.forEach((l) => l());
   }
+}
+
+export function appendReaction(list: Reaction[], reaction: Reaction): Reaction[] {
+  return [...list, reaction].slice(-REACTION_LOG_SIZE);
+}
+
+/** Achievement ids sent by a guest: strings only, and not too many. */
+export function cleanAchievements(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string').slice(0, 64) : [];
 }
 
 export function appendLog(

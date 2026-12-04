@@ -3,7 +3,7 @@ import type { ActionBody } from '@dono-da-rua/game-core';
 import type { Profile } from '../profile/types';
 import { HOST_LOST_AFTER_MS, isHostMessage, type GuestMessage, type HostMessage } from './protocol';
 import { hostPeerId } from './room-code';
-import { appendLog, ViewStore, type Session, type SessionView } from './session';
+import { appendLog, appendReaction, ViewStore, type Session, type SessionView } from './session';
 import { loadIdentity, saveIdentity, type KeyValueStore } from './storage';
 import type { Connection, Transport } from './transport';
 
@@ -11,6 +11,7 @@ export interface GuestOptions {
   transport: Transport;
   store: KeyValueStore;
   profile: Profile;
+  achievements?: readonly string[];
   code: string;
   now?: () => number;
 }
@@ -23,6 +24,7 @@ export class GuestSession extends ViewStore<SessionView> implements Session {
   private readonly store: KeyValueStore;
   private readonly now: () => number;
   private profile: Profile;
+  private achievements: string[];
   private connection: Connection | null = null;
   private lastPing = 0;
   private attempts = 0;
@@ -42,12 +44,14 @@ export class GuestSession extends ViewStore<SessionView> implements Session {
       log: [],
       logSeq: 0,
       chat: [],
+      reactions: [],
       error: null,
       notice: null,
     });
     this.transport = options.transport;
     this.store = options.store;
     this.profile = options.profile;
+    this.achievements = [...(options.achievements ?? [])];
     this.now = options.now ?? Date.now;
   }
 
@@ -71,9 +75,14 @@ export class GuestSession extends ViewStore<SessionView> implements Session {
     this.send({ t: 'chat', text });
   }
 
-  updateProfile(profile: Profile): void {
+  updateProfile(profile: Profile, achievements: readonly string[]): void {
     this.profile = profile;
-    this.send({ t: 'updateProfile', profile });
+    this.achievements = [...achievements];
+    this.send({ t: 'updateProfile', profile, achievements: this.achievements });
+  }
+
+  react(emoji: string): void {
+    this.send({ t: 'react', emoji });
   }
 
   setInVoice(inVoice: boolean): void {
@@ -122,6 +131,7 @@ export class GuestSession extends ViewStore<SessionView> implements Session {
       token: identity?.token ?? null,
       profile: this.profile,
       voiceId: this.getView().myPeerId ?? '',
+      achievements: this.achievements,
     });
   }
 
@@ -151,6 +161,9 @@ export class GuestSession extends ViewStore<SessionView> implements Session {
         return;
       case 'chatHistory':
         this.update({ chat: message.messages });
+        return;
+      case 'reaction':
+        this.update({ reactions: appendReaction(this.getView().reactions, message.reaction) });
         return;
       case 'ping':
         this.lastPing = this.now();

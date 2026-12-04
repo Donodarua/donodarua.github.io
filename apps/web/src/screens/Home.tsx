@@ -1,4 +1,4 @@
-import { GAME_NAME } from '@dono-da-rua/game-core';
+import { ACHIEVEMENTS, GAME_NAME, type CareerRecord } from '@dono-da-rua/game-core';
 import { useState } from 'react';
 import { PlayerCard } from '../components/PlayerCard';
 import { normalizeRoomCode, ROOM_CODE_LENGTH } from '../net/room-code';
@@ -6,6 +6,7 @@ import type { Profile } from '../profile/types';
 
 interface HomeProps {
   profile: Profile;
+  career: CareerRecord;
   initialCode: string;
   savedRoomCode: string | null;
   notice: string | null;
@@ -15,7 +16,7 @@ interface HomeProps {
   onJoin: (code: string) => void;
 }
 
-export function Home({ profile, initialCode, savedRoomCode, notice, onEditProfile, onCreate, onResume, onJoin }: HomeProps) {
+export function Home({ profile, career, initialCode, savedRoomCode, notice, onEditProfile, onCreate, onResume, onJoin }: HomeProps) {
   const [code, setCode] = useState(initialCode);
   const normalized = normalizeRoomCode(code);
 
@@ -30,6 +31,14 @@ export function Home({ profile, initialCode, savedRoomCode, notice, onEditProfil
 
       <section className="flex flex-col gap-3 rounded-2xl bg-stone-800 p-4">
         <PlayerCard profile={profile} />
+        <button type="button" onClick={onEditProfile} className="flex justify-around rounded-xl bg-stone-900/60 py-2 text-sm text-stone-300">
+          <span>
+            🏅 <b className="text-stone-100">{career.achievements.length}</b>/{ACHIEVEMENTS.length} conquistas
+          </span>
+          <span>
+            🏆 <b className="text-stone-100">{career.stats.wins}</b> {career.stats.wins === 1 ? 'vitória' : 'vitórias'}
+          </span>
+        </button>
         <button type="button" onClick={onEditProfile} className="min-h-11 rounded-xl bg-stone-700 font-semibold">
           ✏️ Editar perfil
         </button>

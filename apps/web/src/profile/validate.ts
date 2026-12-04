@@ -1,8 +1,9 @@
 // Profile validation. The host runs this on every profile it receives.
-import { AVATARS, FONTS, isUnlocked, NAME_COLORS, PAWNS, PLAYER_COLORS, TITLES } from './catalog';
+import { AVATARS, FONTS, FRAMES, isUnlocked, NAME_COLORS, PAWNS, PLAYER_COLORS, TITLES } from './catalog';
 import type { CatalogItem, Profile } from './types';
 
 export const NAME_MAX_LENGTH = 20;
+export const PHRASE_MAX_LENGTH = 60;
 /** Photos are resized to 128 px WebP on the device (~15 KB); anything above this is refused. */
 export const PHOTO_MAX_BYTES = 40_000;
 
@@ -10,9 +11,16 @@ export type ProfileResult = { ok: true; profile: Profile } | { ok: false; messag
 
 function pick(items: readonly CatalogItem[], id: unknown, achievements: readonly string[], what: string): string {
   const item = items.find((i) => i.id === id);
-  if (!item) throw new Error(`${what} inválido.`);
-  if (!isUnlocked(item, achievements)) throw new Error(`${what} ainda bloqueado.`);
+  if (!item) throw new Error(`Item inválido (${what}).`);
+  if (!isUnlocked(item, achievements)) throw new Error(`Item ainda bloqueado (${what}).`);
   return item.id;
+}
+
+function cleanPhrase(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const phrase = value.trim().replace(/\s+/g, ' ');
+  if ([...phrase].length > PHRASE_MAX_LENGTH) throw new Error(`A frase de vitória pode ter até ${PHRASE_MAX_LENGTH} caracteres.`);
+  return phrase;
 }
 
 function base64Bytes(dataUrl: string): number {
@@ -54,6 +62,9 @@ export function validateProfile(input: unknown, achievements: readonly string[] 
         nameColorId: pick(NAME_COLORS, raw['nameColorId'], achievements, 'Cor do nome'),
         pawnId: pick(PAWNS, raw['pawnId'], achievements, 'Peão'),
         colorId: pick(PLAYER_COLORS, raw['colorId'], achievements, 'Cor'),
+        // Profiles saved before phase 4B have no frame or phrase.
+        frameId: pick(FRAMES, raw['frameId'] ?? 'classic', achievements, 'Moldura'),
+        victoryPhrase: cleanPhrase(raw['victoryPhrase']),
       },
     };
   } catch (error) {

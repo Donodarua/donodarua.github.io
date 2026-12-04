@@ -26,3 +26,18 @@ export {
   unmortgageCost,
 } from './helpers';
 export { rentFor } from './movement';
+export {
+  ACHIEVEMENTS,
+  COMEBACK_CASH,
+  EMPTY_STATS,
+  emptyCareer,
+  findAchievement,
+  normalizeCareer,
+  observeGame,
+  type AchievementDefinition,
+  type AchievementRarity,
+  type CareerRecord,
+  type CareerStats,
+  type GameTally,
+  type ObserveResult,
+} from './career';

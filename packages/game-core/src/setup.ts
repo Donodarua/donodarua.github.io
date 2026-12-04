@@ -14,6 +14,8 @@ export interface CreateGameOptions {
   players: NewPlayer[];
   /** Same seed + same actions = same game. */
   seed: number;
+  /** Unique game id. Defaults to one derived from the seed. */
+  id?: string;
   config?: GameConfig;
   ruleset?: Ruleset;
 }
@@ -38,6 +40,7 @@ export function createGame(options: CreateGameOptions): GameState {
   };
 
   return {
+    gameId: options.id ?? `seed-${options.seed}`,
     ruleset,
     config,
     players: players.map((p) => ({

@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import type { CareerRecord } from '@dono-da-rua/game-core';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AchievementToast } from './components/AchievementToast';
+import { trackCareer } from './game/career-tracker';
 import { GuestSession } from './net/guest-session';
 import { HostSession } from './net/host-session';
 import { PeerTransport } from './net/peer-transport';
 import { normalizeRoomCode } from './net/room-code';
 import type { Session } from './net/session';
 import { browserStore, loadHostRoom, loadIdentity } from './net/storage';
-import { emptyProfile, loadProfile, saveProfile } from './profile/storage';
+import { emptyProfile, loadCareer, loadProfile, saveCareer, saveProfile } from './profile/storage';
 import type { Profile } from './profile/types';
 import { Home } from './screens/Home';
 import { ProfileScreen } from './screens/Profile';
@@ -30,7 +33,16 @@ function setUrlCode(code: string | null): void {
 }
 
 export function App() {
-  const [profile, setProfile] = useState<Profile | null>(() => loadProfile());
+  const [career, setCareerState] = useState<CareerRecord>(loadCareer);
+  const careerRef = useRef(career);
+  const [profile, setProfile] = useState<Profile | null>(() => loadProfile(careerRef.current.achievements));
+  const [toasts, setToasts] = useState<string[]>([]);
+  const nextToast = useCallback(() => setToasts((queue) => queue.slice(1)), []);
+  const setCareer = (record: CareerRecord) => {
+    careerRef.current = record;
+    saveCareer(record);
+    setCareerState(record);
+  };
   const [editing, setEditing] = useState(false);
   const [room, setRoom] = useState<ActiveRoom | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -47,18 +59,46 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Statistics and achievements follow the room's game while this browser is in it.
+  const session = room?.session ?? null;
+  useEffect(() => {
+    if (!session) return;
+    return trackCareer(session, {
+      getRecord: () => careerRef.current,
+      onChange: (record, unlocked) => {
+        careerRef.current = record;
+        saveCareer(record);
+        setCareerState(record);
+        if (unlocked.length > 0) setToasts((queue) => [...queue, ...unlocked]);
+      },
+    });
+  }, [session]);
+
+  const toast = <AchievementToast queue={toasts} onDone={nextToast} />;
+
   if (!profile || editing) {
     return (
-      <ProfileScreen
-        initial={profile ?? emptyProfile()}
-        onCancel={profile ? () => setEditing(false) : undefined}
-        onSave={(next) => {
-          saveProfile(next);
-          setProfile(next);
-          setEditing(false);
-          room?.session.updateProfile(next);
-        }}
-      />
+      <>
+        <ProfileScreen
+          initial={profile ?? emptyProfile()}
+          career={career}
+          onCancel={profile ? () => setEditing(false) : undefined}
+          onSave={(next) => {
+            saveProfile(next);
+            setProfile(next);
+            setEditing(false);
+            room?.session.updateProfile(next, careerRef.current.achievements);
+          }}
+          onImport={(next, record) => {
+            setCareer(record);
+            saveProfile(next);
+            setProfile(next);
+            setEditing(false);
+            room?.session.updateProfile(next, record.achievements);
+          }}
+        />
+        {toast}
+      </>
     );
   }
 
@@ -69,6 +109,7 @@ export function App() {
       transport,
       store: browserStore,
       profile,
+      achievements: careerRef.current.achievements,
       ...(saved ? { resume: saved } : {}),
     });
     const unsubscribe = host.subscribe(() => {
@@ -85,7 +126,7 @@ export function App() {
 
   const join = (code: string) => {
     const transport = new PeerTransport();
-    const guest = new GuestSession({ transport, store: browserStore, profile, code });
+    const guest = new GuestSession({ transport, store: browserStore, profile, achievements: careerRef.current.achievements, code });
     void guest.start();
     setUrlCode(code);
     setNotice(null);
@@ -100,19 +141,24 @@ export function App() {
 
   if (room) {
     return (
-      <Room
-        session={room.session}
-        host={room.host}
-        transport={room.transport}
-        onLeave={leave}
-        onEditProfile={() => setEditing(true)}
-      />
+      <>
+        <Room
+          session={room.session}
+          host={room.host}
+          transport={room.transport}
+          onLeave={leave}
+          onEditProfile={() => setEditing(true)}
+        />
+        {toast}
+      </>
     );
   }
 
   return (
+    <>
     <Home
       profile={profile}
+      career={career}
       initialCode={initialCode}
       savedRoomCode={savedRoom?.code ?? null}
       notice={notice}
@@ -121,5 +167,7 @@ export function App() {
       onResume={() => openHost(true)}
       onJoin={join}
     />
+    {toast}
+    </>
   );
 }

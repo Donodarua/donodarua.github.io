@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { GameSheet } from '../components/board/CenterPanel';
 import { ChatPanel } from '../components/Chat';
+import { ReactionTray } from '../components/game/Reactions';
 import { VoiceControls } from '../components/VoiceControls';
 import { usePref } from '../game/prefs';
 import { hasMusic, isMuted, musicOn, setMuted, subscribeMuted, unlockAudio } from '../game/sound';
@@ -42,6 +43,7 @@ export function Room({ session, host, transport, onLeave, onEditProfile }: RoomP
   const [chatOpen, setChatOpen] = useState(false);
   const [sheet, setSheetState] = useState<GameSheet | null>(null);
   const [seen, setSeen] = useState(0);
+  const [reacting, setReacting] = useState(false);
   const muted = useSyncExternalStore(subscribeMuted, isMuted);
   const music = usePref(musicOn);
   useEffect(() => {
@@ -52,11 +54,15 @@ export function Room({ session, host, transport, onLeave, onEditProfile }: RoomP
   // Only one panel at a time: chat and game sheets share the bottom of the screen.
   const setSheet = (next: GameSheet | null) => {
     setSheetState(next);
-    if (next) setChatOpen(false);
+    if (next) {
+      setChatOpen(false);
+      setReacting(false);
+    }
   };
   const toggleChat = () => {
     setChatOpen((open) => !open);
     setSheetState(null);
+    setReacting(false);
   };
 
   if (view.status === 'failed' || view.status === 'rejected') {
@@ -87,6 +93,7 @@ export function Room({ session, host, transport, onLeave, onEditProfile }: RoomP
         <NavButton icon="🤝" label="Negociar" active={sheet === 'trade'} onClick={() => toggle('trade')} />
         <NavButton icon="📜" label="Partida" active={sheet === 'log'} onClick={() => toggle('log')} />
         <NavButton icon="💬" label="Chat" active={chatOpen} badge={unread} onClick={toggleChat} />
+        <NavButton icon="😀" label="Reagir" active={reacting} onClick={() => setReacting((open) => !open)} />
         <VoiceControls view={view} session={session} transport={transport} compact />
       </>
     );
@@ -152,6 +159,15 @@ export function Room({ session, host, transport, onLeave, onEditProfile }: RoomP
         view.status !== 'connecting' && <Lobby view={view} host={host} />
       )}
 
+      {inGame && reacting && (
+        <ReactionTray
+          onClose={() => setReacting(false)}
+          onPick={(emoji) => {
+            session.react(emoji);
+            setReacting(false);
+          }}
+        />
+      )}
       <ChatPanel view={view} session={session} open={chatOpen} onClose={() => setChatOpen(false)} />
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-800 bg-stone-900/95 backdrop-blur">
         <div className={`mx-auto flex h-16 max-w-lg items-center gap-2 px-3 ${inGame ? 'justify-around' : 'justify-between'}`}>{nav}</div>

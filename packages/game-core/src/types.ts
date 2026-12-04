@@ -163,6 +163,8 @@ export type OvertimeState =
 export type EndReason = 'lastStanding' | 'shortMode' | 'overtime';
 
 export interface GameState {
+  /** Unique per game; lets each player's device count a game only once. */
+  gameId: string;
   ruleset: Ruleset;
   config: GameConfig;
   players: Player[];

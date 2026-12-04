@@ -1,8 +1,15 @@
-import { useRef, useState, type ReactNode } from 'react';
+import type { CareerRecord } from '@dono-da-rua/game-core';
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
+import { Avatar } from '../components/PlayerCard';
+import { Achievements } from '../components/profile/Achievements';
+import { Stats } from '../components/profile/Stats';
+import { Transfer } from '../components/profile/Transfer';
+import { RARITY_TEXT } from '../components/rarity';
 import { PlayerCard } from '../components/PlayerCard';
 import {
   AVATARS,
   FONTS,
+  FRAMES,
   isUnlocked,
   NAME_COLORS,
   PAWNS,
@@ -11,18 +18,19 @@ import {
   TITLES,
 } from '../profile/catalog';
 import { photoToDataUrl } from '../profile/photo';
-import type { CatalogItem, Profile, Rarity } from '../profile/types';
-import { NAME_MAX_LENGTH, validateProfile } from '../profile/validate';
+import type { CatalogItem, Profile } from '../profile/types';
+import { NAME_MAX_LENGTH, PHRASE_MAX_LENGTH, validateProfile } from '../profile/validate';
 
-// Unlocked by achievements in phase 4.
-const ACHIEVEMENTS: string[] = [];
+/** Achievements unlocked on this device: they decide which items can be picked. */
+const UnlockedContext = createContext<readonly string[]>([]);
 
-const RARITY_STYLE: Record<Rarity, string> = {
-  common: 'text-stone-400',
-  rare: 'text-sky-400',
-  epic: 'text-fuchsia-400',
-  legendary: 'text-amber-400',
-};
+type Tab = 'look' | 'achievements' | 'stats' | 'transfer';
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'look', label: '🎨 Visual' },
+  { id: 'achievements', label: '🏅 Conquistas' },
+  { id: 'stats', label: '📊 Números' },
+  { id: 'transfer', label: '📲 Levar' },
+];
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -46,7 +54,7 @@ function Choice({
   children: ReactNode;
   className?: string;
 }) {
-  const unlocked = isUnlocked(item, ACHIEVEMENTS);
+  const unlocked = isUnlocked(item, useContext(UnlockedContext));
   return (
     <button
       type="button"
@@ -60,7 +68,7 @@ function Choice({
     >
       {children}
       {!unlocked && (
-        <span className={`absolute -top-2 -right-1 rounded-full bg-stone-900 px-1 text-[10px] font-bold ${RARITY_STYLE[item.rarity]}`}>
+        <span className={`absolute -top-2 -right-1 rounded-full bg-stone-900 px-1 text-[10px] font-bold ${RARITY_TEXT[item.rarity]}`}>
           🔒 {RARITY_LABEL[item.rarity]}
         </span>
       )}
@@ -70,12 +78,15 @@ function Choice({
 
 interface ProfileScreenProps {
   initial: Profile;
+  career: CareerRecord;
   onSave: (profile: Profile) => void;
+  onImport: (profile: Profile, career: CareerRecord) => void;
   onCancel?: (() => void) | undefined;
 }
 
-export function ProfileScreen({ initial, onSave, onCancel }: ProfileScreenProps) {
+export function ProfileScreen({ initial, career, onSave, onImport, onCancel }: ProfileScreenProps) {
   const [profile, setProfile] = useState<Profile>(initial);
+  const [tab, setTab] = useState<Tab>('look');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -95,7 +106,7 @@ export function ProfileScreen({ initial, onSave, onCancel }: ProfileScreenProps)
   };
 
   const save = () => {
-    const result = validateProfile(profile, ACHIEVEMENTS);
+    const result = validateProfile(profile, career.achievements);
     if (!result.ok) {
       setError(result.message);
       return;
@@ -114,9 +125,33 @@ export function ProfileScreen({ initial, onSave, onCancel }: ProfileScreenProps)
         )}
       </header>
 
-      <div className="rounded-2xl bg-stone-800 p-4">
+      <div className="rounded-2xl bg-stone-800 p-4 pt-5">
         <PlayerCard profile={{ ...profile, name: profile.name || 'Seu apelido' }} size="lg" />
       </div>
+
+      <div role="tablist" className="-mt-2 grid grid-cols-4 gap-1 rounded-xl bg-stone-800 p-1">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`min-h-10 rounded-lg text-xs font-semibold sm:text-sm ${tab === t.id ? 'bg-stone-600 text-amber-300' : 'text-stone-300'}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'achievements' && <Achievements unlocked={career.achievements} />}
+      {tab === 'stats' && <Stats stats={career.stats} />}
+      {tab === 'transfer' && (
+        <Transfer profile={initial} career={career} canExport={initial.name.length > 0} onImport={onImport} />
+      )}
+
+      {tab === 'look' && (
+      <UnlockedContext.Provider value={career.achievements}>
 
       <Section title="Apelido">
         <input
@@ -246,6 +281,35 @@ export function ProfileScreen({ initial, onSave, onCancel }: ProfileScreenProps)
         </div>
         <p className="text-xs text-stone-400">Se alguém da sala já estiver com essa cor, você recebe outra livre.</p>
       </Section>
+
+      <Section title="Moldura do avatar">
+        <div className="grid grid-cols-5 gap-2">
+          {FRAMES.map((frame) => (
+            <Choice
+              key={frame.id}
+              item={frame}
+              selected={profile.frameId === frame.id}
+              onSelect={() => set({ frameId: frame.id })}
+              className="aspect-square pt-1"
+            >
+              <Avatar profile={{ ...profile, frameId: frame.id }} size={44} />
+            </Choice>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Frase de vitória">
+        <input
+          value={profile.victoryPhrase}
+          maxLength={PHRASE_MAX_LENGTH}
+          onChange={(e) => set({ victoryPhrase: e.target.value })}
+          placeholder="Ex.: Pode pagar o aluguel!"
+          className="min-h-12 rounded-xl border-2 border-stone-600 bg-stone-800 px-4 outline-none focus:border-amber-400"
+        />
+        <p className="text-xs text-stone-400">Aparece para todos na tela final quando você vencer.</p>
+      </Section>
+      </UnlockedContext.Provider>
+      )}
 
       <div className="fixed inset-x-0 bottom-0 border-t border-stone-800 bg-stone-900/95 p-4 backdrop-blur">
         <div className="mx-auto flex max-w-lg flex-col gap-2">

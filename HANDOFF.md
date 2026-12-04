@@ -176,3 +176,37 @@ Ideia para depois: um servidor para guardar perfis e estatísticas na nuvem. Por
 ### Próximo passo
 - Receber os arquivos de som e música do usuário e colocá-los na pasta de sons.
 - Depois, a Fase 4B.
+
+## Sessão 7 — 2026-12-04 — Fase 4B: extras do perfil concluídos
+
+### O que foi feito
+- **Conquistas e estatísticas** (`packages/game-core/src/career.ts`, funções puras e testadas):
+  - 21 conquistas: 6 comuns, 6 raras, 5 épicas e 4 lendárias;
+  - `observeGame(record, state, events, me)` soma as estatísticas do jogador e devolve as conquistas novas;
+  - cada partida conta uma vez só, pelo novo `GameState.gameId` (o anfitrião gera um id aleatório);
+  - `normalizeCareer` valida o que vem do localStorage ou de um código importado.
+- **No navegador:**
+  - `game/career-tracker.ts` acompanha a sala inteira (mesmo com a tela do perfil aberta) e salva em `dono-da-rua:career`;
+  - aviso "Conquista desbloqueada!" no topo, com som, e o que ela libera.
+- **Itens liberados:** toda conquista libera pelo menos um item da mesma raridade (títulos, peões, cores do nome, fontes e molduras). Um teste garante isso.
+- **Molduras do avatar:** 10, de comum a lendária; as lendárias giram ou brilham (classes `frame-*` no `index.css`).
+- **Frase de vitória:** até 60 caracteres, aparece na tela final para todos.
+- **Meu perfil** ganhou abas: Visual, Conquistas, Números (estatísticas) e Levar (exportar/importar).
+- **Exportar/importar** (`profile/share.ts`): código `DDR1.` + JSON comprimido (deflate) em base64url. Leva o visual, as estatísticas e as conquistas. O import pede confirmação antes de substituir.
+- **Reações rápidas:** botão "Reagir" na barra da partida com 8 emojis. Passam pelo anfitrião (só durante a partida, uma a cada 0,8 s por jogador). Aparecem em balão no jogador e subindo sobre o tabuleiro.
+- **Início:** resumo de conquistas e vitórias.
+- Testes: 109 no `game-core` e 53 no web. Typecheck e build passam.
+- Verificado no navegador (375 px, duas origens): molduras, abas do perfil, exportar num navegador e importar no outro, entrar na sala com itens desbloqueados e reações entre as abas.
+
+### Decisões
+- O anfitrião confia na lista de conquistas que cada convidado envia (`hello` e `updateProfile`): o jogo é entre amigos.
+- As conquistas e estatísticas ficam por aparelho. Para levar a outro aparelho, usar o código.
+- Mensagens de item bloqueado/inválido ficaram neutras: "Item ainda bloqueado (Moldura)."
+- Perfis salvos antes desta fase ganham moldura "Clássica" e frase vazia automaticamente.
+- Novos sons: `pop` (reação) e `achievement`. Também podem vir de arquivos na pasta de sons.
+
+### Não verificado no navegador
+- A frase de vitória na tela final e as conquistas de fim de partida (dependem de terminar uma partida). Cobertas por testes e typecheck.
+
+### Próximo passo
+Fase 5: bot (jogadas e negociação) e bot substituto para quem cair (`REGRAS.md` 12.1).

@@ -15,7 +15,9 @@ export type SoundName =
   | 'build'
   | 'jail'
   | 'notify'
-  | 'fanfare';
+  | 'fanfare'
+  | 'pop'
+  | 'achievement';
 
 const MUTE_KEY = 'dono-da-rua:muted';
 
@@ -273,6 +275,11 @@ const SOUNDS: Record<SoundName, () => void> = {
         type: 'square' as const,
         gain: 0.06,
       })),
+    ),
+  pop: () => play([{ freq: 400, at: 0, dur: 0.09, type: 'sine', gain: 0.12, to: 1200 }]),
+  achievement: () =>
+    play(
+      [784, 988, 1175, 1568].map((freq, i) => ({ freq, at: i * 0.09, dur: i === 3 ? 0.4 : 0.1, type: 'triangle' as const, gain: 0.09 })),
     ),
 };
 

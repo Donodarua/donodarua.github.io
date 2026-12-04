@@ -29,6 +29,11 @@ export function GameOver({ state, looks, isHost, onBackToLobby, onLeave }: GameO
             <div key={w.id} className="flex flex-col items-center gap-1">
               {w.profile ? <Avatar profile={w.profile} size={80} /> : <span className="text-5xl">{w.pawn}</span>}
               {w.profile ? <PlayerName profile={w.profile} className="text-3xl" /> : <span className="text-3xl">{w.name}</span>}
+              {w.profile?.victoryPhrase && (
+                <p className="max-w-full rounded-2xl bg-stone-800 px-4 py-2 text-lg break-words text-stone-100 italic">
+                  “{w.profile.victoryPhrase}”
+                </p>
+              )}
             </div>
           ))}
           <p className="text-xl font-bold text-amber-300">{winners.length > 1 ? 'venceram!' : 'é o Dono da Rua!'}</p>

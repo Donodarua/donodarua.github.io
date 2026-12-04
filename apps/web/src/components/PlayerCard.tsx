@@ -1,6 +1,7 @@
 import {
   findAvatar,
   findFont,
+  findFrame,
   findNameColor,
   findPawn,
   findPlayerColor,
@@ -9,26 +10,38 @@ import {
 import type { Profile } from '../profile/types';
 
 export function Avatar({ profile, size = 48 }: { profile: Profile; size?: number }) {
-  const color = findPlayerColor(profile.colorId).css;
-  const style = { width: size, height: size, borderColor: color };
+  const frame = findFrame(profile.frameId);
+  const ring = frame.ring === 'player' ? findPlayerColor(profile.colorId).css : frame.ring;
+  const pad = Math.max(2, Math.round(size * (frame.ring === 'player' ? 0.065 : 0.085)));
+  const inner = size - pad * 2;
+
+  let face;
   if (profile.avatar.kind === 'photo') {
-    return (
-      <img
-        src={profile.avatar.dataUrl}
-        alt=""
-        className="shrink-0 rounded-full border-[3px] object-cover"
-        style={style}
-      />
+    face = <img src={profile.avatar.dataUrl} alt="" className="relative rounded-full object-cover" style={{ width: inner, height: inner }} />;
+  } else {
+    const avatar = findAvatar(profile.avatar.id);
+    face = (
+      <span
+        className="relative flex items-center justify-center rounded-full"
+        style={{ width: inner, height: inner, background: avatar.background, fontSize: inner * 0.6 }}
+      >
+        {avatar.emoji}
+      </span>
     );
   }
-  const avatar = findAvatar(profile.avatar.id);
+
   return (
-    <span
-      className="flex shrink-0 items-center justify-center rounded-full border-[3px]"
-      style={{ ...style, background: avatar.background, fontSize: size * 0.55 }}
-      aria-hidden
-    >
-      {avatar.emoji}
+    <span className="relative flex shrink-0 items-center justify-center" style={{ width: size, height: size }} aria-hidden>
+      <span className={`absolute inset-0 rounded-full ${frame.effect ?? ''}`} style={{ background: ring }} />
+      {face}
+      {frame.badge && (
+        <span
+          className="absolute left-1/2 -translate-x-1/2 leading-none drop-shadow"
+          style={{ top: -size * 0.28, fontSize: Math.max(10, size * 0.36) }}
+        >
+          {frame.badge}
+        </span>
+      )}
     </span>
   );
 }

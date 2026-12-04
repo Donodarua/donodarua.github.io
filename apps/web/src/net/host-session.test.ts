@@ -169,6 +169,50 @@ describe('HostSession', () => {
     expect(caio.getView().chat.map((m) => m.text)).toEqual(['oi gente', 'bem-vindo!']);
   });
 
+  it('relays quick reactions during the game, with a cooldown and only known emojis', async () => {
+    const network = new MemoryNetwork();
+    const host = await openHost(network);
+    const beto = await join(network, host.getView().code, 'Beto');
+    beto.react('😂');
+    await flush();
+    expect(host.getView().reactions).toEqual([]); // not before the game starts
+
+    host.startGame();
+    beto.react('😂');
+    beto.react('🔥'); // too soon
+    beto.react('<b>');
+    host.react('👏');
+    await flush();
+    const sent = host.getView().reactions.map((r) => r.emoji);
+    expect(sent).toEqual(['👏', '😂']); // the guest's arrives a moment later
+    expect(beto.getView().reactions).toEqual(host.getView().reactions);
+    expect(host.getView().reactions[1]?.playerId).toBe(beto.getView().myId);
+  });
+
+  it('accepts unlocked items from players who have the achievement', async () => {
+    const network = new MemoryNetwork();
+    const host = await openHost(network);
+    const code = host.getView().code;
+    const locked = await join(network, code, 'Beto', memoryStore(), { frameId: 'gold' });
+    expect(locked.getView().status).toBe('rejected');
+
+    const guest = new GuestSession({
+      transport: network.transport(),
+      store: memoryStore(),
+      profile: profile('Caio', { frameId: 'gold' }),
+      achievements: ['first-win'],
+      code,
+    });
+    await guest.start();
+    await flush();
+    cleanup.push(() => guest.leave());
+    expect(guest.getView().status).toBe('open');
+
+    guest.updateProfile(profile('Caio', { frameId: 'rainbow' }), ['first-win']);
+    await flush();
+    expect(guest.getView().error).toBe('Item ainda bloqueado (Moldura).');
+  });
+
   it('refuses an invalid profile', async () => {
     const network = new MemoryNetwork();
     const host = await openHost(network);

@@ -22,7 +22,7 @@ describe('validateProfile', () => {
 
   it('refuses locked items until the achievement is earned', () => {
     const locked = { ...valid, titleId: 'tycoon' };
-    expect(validateProfile(locked)).toEqual({ ok: false, message: 'Título ainda bloqueado.' });
+    expect(validateProfile(locked)).toEqual({ ok: false, message: 'Item ainda bloqueado (Título).' });
     expect(validateProfile(locked, ['first-win']).ok).toBe(true);
   });
 
@@ -32,6 +32,22 @@ describe('validateProfile', () => {
     expect(validateProfile({ ...valid, avatar: { kind: 'photo', dataUrl: small } }).ok).toBe(true);
     expect(validateProfile({ ...valid, avatar: { kind: 'photo', dataUrl: big } }).ok).toBe(false);
     expect(validateProfile({ ...valid, avatar: { kind: 'photo', dataUrl: 'javascript:alert(1)' } }).ok).toBe(false);
+  });
+
+  it('fills frame and phrase for profiles saved before they existed', () => {
+    const { frameId: _f, victoryPhrase: _v, ...old } = valid;
+    expect(validateProfile(old)).toEqual({ ok: true, profile: valid });
+  });
+
+  it('trims the victory phrase and refuses a long one', () => {
+    const result = validateProfile({ ...valid, victoryPhrase: '  Paga   o aluguel! ' });
+    expect(result.ok && result.profile.victoryPhrase).toBe('Paga o aluguel!');
+    expect(validateProfile({ ...valid, victoryPhrase: 'x'.repeat(61) }).ok).toBe(false);
+  });
+
+  it('refuses a locked frame until its achievement', () => {
+    expect(validateProfile({ ...valid, frameId: 'rainbow' }).ok).toBe(false);
+    expect(validateProfile({ ...valid, frameId: 'rainbow' }, ['ten-wins']).ok).toBe(true);
   });
 
   it('refuses garbage', () => {

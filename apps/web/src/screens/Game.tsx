@@ -12,11 +12,13 @@ import { GameOver } from '../components/game/GameOver';
 import { OvertimeBanner, OvertimeVote } from '../components/game/Overtime';
 import { PlayersBar } from '../components/game/PlayersBar';
 import { PropertiesSheet } from '../components/game/PropertiesSheet';
+import { ReactionFloats } from '../components/game/Reactions';
 import { TradeSheet } from '../components/game/TradeSheet';
 import { playerLooks } from '../game/players';
 import { setMusicWanted, unlockAudio } from '../game/sound';
 import { describeEvent } from '../game/text';
 import { useAnimatedGame } from '../hooks/useAnimatedGame';
+import { useLiveReactions } from '../hooks/useLiveReactions';
 import type { HostSession } from '../net/host-session';
 import type { Session, SessionView } from '../net/session';
 
@@ -37,6 +39,7 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
   const myId = view.myId;
   const looks = useMemo(() => (state ? playerLooks(state, view.lobby) : new Map()), [state, view.lobby]);
   const anim = useAnimatedGame(view);
+  const reactions = useLiveReactions(view.reactions);
   const [space, setSpace] = useState<number | null>(null);
   const [owner, setOwner] = useState<string | null>(null);
 
@@ -82,6 +85,7 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
           myId={myId}
           looks={looks}
           pops={anim.pops}
+          reactions={reactions}
           onPick={(id) => {
             setOwner(id);
             setSheet('properties');
@@ -97,6 +101,8 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
             ⚠️ {view.error} <span className="text-red-400">(tocar para fechar)</span>
           </button>
         )}
+        <div className="relative">
+        <ReactionFloats live={reactions} looks={looks} />
         <Board
           state={state}
           looks={looks}
@@ -115,6 +121,7 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
             paused={sheet !== null || space !== null}
           />
         </Board>
+        </div>
         <EventFeed state={state} log={view.log} logSeq={view.logSeq} onOpen={() => setSheet('log')} />
       </div>
 
