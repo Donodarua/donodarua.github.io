@@ -14,6 +14,7 @@ import { Room } from './screens/Room';
 interface ActiveRoom {
   session: Session;
   host: HostSession | null;
+  transport: PeerTransport;
 }
 
 function codeFromUrl(): string {
@@ -63,8 +64,9 @@ export function App() {
 
   const openHost = (resume: boolean) => {
     const saved = resume ? loadHostRoom(browserStore) : null;
+    const transport = new PeerTransport();
     const host = new HostSession({
-      transport: new PeerTransport(),
+      transport,
       store: browserStore,
       profile,
       ...(saved ? { resume: saved } : {}),
@@ -78,15 +80,16 @@ export function App() {
     });
     void host.start();
     setNotice(null);
-    setRoom({ session: host, host });
+    setRoom({ session: host, host, transport });
   };
 
   const join = (code: string) => {
-    const guest = new GuestSession({ transport: new PeerTransport(), store: browserStore, profile, code });
+    const transport = new PeerTransport();
+    const guest = new GuestSession({ transport, store: browserStore, profile, code });
     void guest.start();
     setUrlCode(code);
     setNotice(null);
-    setRoom({ session: guest, host: null });
+    setRoom({ session: guest, host: null, transport });
   };
 
   const leave = () => {
@@ -96,7 +99,15 @@ export function App() {
   };
 
   if (room) {
-    return <Room session={room.session} host={room.host} onLeave={leave} onEditProfile={() => setEditing(true)} />;
+    return (
+      <Room
+        session={room.session}
+        host={room.host}
+        transport={room.transport}
+        onLeave={leave}
+        onEditProfile={() => setEditing(true)}
+      />
+    );
   }
 
   return (
