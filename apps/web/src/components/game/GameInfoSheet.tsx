@@ -1,6 +1,7 @@
 // "Partida" sheet: Hora Extra, the rules of this room and the event log.
 import type { ActionBody, GameEvent, GameState } from '@dono-da-rua/game-core';
-import { describeEvent, money } from '../../game/text';
+import { money } from '../../game/text';
+import { EventText, eventRowClass } from './EventText';
 import { BottomSheet } from '../BottomSheet';
 
 interface GameInfoSheetProps {
@@ -63,8 +64,8 @@ export function GameInfoSheet({ state, myId, log, act, onClose }: GameInfoSheetP
               .slice(-60)
               .reverse()
               .map((event, i) => (
-                <li key={`${log.length - i}`} className="rounded-lg bg-stone-800/60 px-3 py-1.5">
-                  {describeEvent(state, event)}
+                <li key={`${log.length - i}`} className={`rounded-lg bg-stone-800/60 px-3 py-1.5 ${eventRowClass(state, event)}`}>
+                  <EventText state={state} event={event} />
                 </li>
               ))}
           </ol>

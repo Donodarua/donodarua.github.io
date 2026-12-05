@@ -17,7 +17,7 @@ import { ReactionFloats } from '../components/game/Reactions';
 import { TradeSheet } from '../components/game/TradeSheet';
 import { playerLooks } from '../game/players';
 import { setMusicWanted, unlockAudio } from '../game/sound';
-import { describeEvent } from '../game/text';
+import { EventText, eventRowClass } from '../components/game/EventText';
 import { useAnimatedGame } from '../hooks/useAnimatedGame';
 import { useLiveReactions } from '../hooks/useLiveReactions';
 import type { HostSession } from '../net/host-session';
@@ -134,8 +134,8 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
             .slice(-40)
             .reverse()
             .map((event, i) => (
-              <li key={`${view.logSeq - i}`} className="rounded-lg bg-stone-800/60 px-3 py-1.5">
-                {describeEvent(state, event)}
+              <li key={`${view.logSeq - i}`} className={`rounded-lg bg-stone-800/60 px-3 py-1.5 ${eventRowClass(state, event)}`}>
+                <EventText state={state} event={event} />
               </li>
             ))}
         </ol>

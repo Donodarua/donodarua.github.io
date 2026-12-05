@@ -1,7 +1,7 @@
 // Phone only: the last few game events, live, in a small box under the board.
 // Tapping it opens the full history. On wide screens the side column shows the log instead.
 import type { GameEvent, GameState } from '@dono-da-rua/game-core';
-import { describeEvent } from '../../game/text';
+import { EventText } from './EventText';
 
 const SHOWN = 3;
 
@@ -27,9 +27,9 @@ export function EventFeed({ state, log, logSeq, onOpen }: EventFeedProps) {
         return (
           <span
             key={logSeq - age}
-            className={`animate-feed-in truncate ${age === 0 ? 'text-stone-50' : age === 1 ? 'text-stone-300' : 'text-stone-400'}`}
+            className={`animate-feed-in truncate ${age === 0 ? 'text-stone-50' : age === 1 ? 'text-stone-200 opacity-80' : 'text-stone-300 opacity-60'}`}
           >
-            {describeEvent(state, event)}
+            <EventText state={state} event={event} />
           </span>
         );
       })}

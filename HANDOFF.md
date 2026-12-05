@@ -308,3 +308,15 @@ Fase 6: PWA, polimento e deploy. Vale jogar uma partida contra bots difíceis e 
 ### Próximo passo
 - Publicado em 2026-12-05 (service worker ativo em https://donodarua.github.io/). Falta instalar no celular para conferir o botão e o ícone.
 - Depois: jogar contra bots difíceis e ajustar os números se ficarem fáceis ou chatos.
+
+## Sessão 10 (cont.) — 2026-12-05 — Cores nos acontecimentos
+
+Pedido do usuário: os acontecimentos passam rápido e ficava difícil entender o que houve.
+- `game/text.ts`: `describeEventParts` devolve o texto em partes, algumas com tom `gain` (verde) ou `loss` (vermelho). `describeEvent` continua dando o texto puro.
+  - Pagamento: "Fulano pagou D$ X" em vermelho e quem recebe em verde; dinheiro recebido e passar pela Largada em verde; prisão, dívida e falência em vermelho; "Sorte:" verde e "Revés:" vermelho.
+  - Os emojis saíram dos acontecimentos, a pedido do usuário.
+  - `received` agora diz o motivo (pela carta, da hipoteca, pela venda ao banco...).
+- `components/game/EventText.tsx` pinta as partes. Nas listas (coluna do computador e histórico), as linhas de dinheiro ganham uma faixa verde ou vermelha à esquerda (`eventRowClass`).
+- Na caixa do celular, as linhas antigas ficam apagadas por opacidade, para manter as cores.
+- `.claude/launch.json`: o servidor `web` agora roda pelo Node (o `pnpm.exe` está bloqueado nesta máquina).
+- Testes: 75 no web. Verificado no navegador com dois bots, no computador e no celular.
