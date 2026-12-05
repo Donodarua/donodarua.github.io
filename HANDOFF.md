@@ -280,3 +280,31 @@ Fase 5: bot (jogadas e negociação) e bot substituto para quem cair (`REGRAS.md
 
 ### Próximo passo
 Fase 6: PWA, polimento e deploy. Vale jogar uma partida contra bots difíceis e ajustar os números (reserva, lances, ofertas) se ficarem fáceis ou chatos.
+
+## Sessão 10 — 2026-12-05 — Fase 6: PWA (instalável e offline)
+
+### O que foi feito
+- **Ícone** próprio (casa creme, telhado vermelho e porta dourada no fundo roxo do app), gerado por `apps/web/scripts/make-icons.mjs` sem dependências (`node scripts/make-icons.mjs` ou `pnpm --filter @dono-da-rua/web icons`). Saem em `apps/web/public/`: `icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` e `apple-touch-icon.png`.
+- **Manifesto** `public/manifest.webmanifest` (caminhos relativos, `standalone`, tema `#17141f`) e metas do iPhone no `index.html`.
+- **Service worker** gerado no build por um plugin no `vite.config.ts`, a partir de `src/pwa/sw-source.ts` (testado):
+  - pré-carrega o app (JS, CSS, ícones e só as fontes latinas `.woff2`, ~1 MB); áudio e o resto entram no cache quando forem usados;
+  - páginas: rede primeiro, com o `index.html` do cache se estiver offline;
+  - o nome do cache muda a cada build, e o antigo é apagado.
+- **Atualização:** a versão nova espera. Aparece "Nova versão disponível — Atualizar" (`src/pwa/UpdateBanner.tsx`); só recarrega com o toque, para não derrubar um anfitrião no meio da partida (a sala é retomada depois da recarga). O app procura versão nova a cada 30 min.
+- **Instalar:** cartão na tela inicial (`src/pwa/InstallCard.tsx`): botão "📲 Instalar o jogo" quando o navegador oferece, e o passo a passo no iPhone/iPad Safari. Some quando já está instalado.
+- O service worker só é registrado no build de produção (no dev atrapalharia o HMR).
+- Polimento: barras fixas de baixo e as folhas respeitam a área segura do iPhone (`env(safe-area-inset-bottom)`).
+- `.claude/launch.json`: nova configuração `web-prod` (build de produção na porta 4173, via `node`).
+- Testes: 158 no `game-core` e 70 no web. Typecheck e build passam.
+- Verificado no navegador (build de produção): service worker ativo, app aberto com o servidor desligado (offline), aviso de nova versão e atualização pelo botão.
+
+### Observações
+- Nesta máquina, o `pnpm.exe` foi bloqueado pelo Controle de Aplicativo do Windows. Dá para rodar as ferramentas pelo Node: `node_modules/.bin/tsc`, `node_modules/.bin/vitest` e `apps/web/node_modules/.bin/vite` (no Git Bash).
+- O servidor de preview do Vite manda `Vary: Origin`; o service worker usa `ignoreVary` para achar os arquivos no cache.
+
+### Não verificado
+- O botão de instalar e o cartão do iPhone (o navegador interno não oferece instalação). Cobertos por teste; conferir no celular depois do deploy.
+
+### Próximo passo
+- Publicar (push na `main` dispara o deploy) e instalar no celular para conferir.
+- Depois: jogar contra bots difíceis e ajustar os números se ficarem fáceis ou chatos.

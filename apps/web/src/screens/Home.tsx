@@ -1,6 +1,7 @@
 import { ACHIEVEMENTS, GAME_NAME, type CareerRecord } from '@dono-da-rua/game-core';
 import { useState } from 'react';
 import { PlayerCard } from '../components/PlayerCard';
+import { InstallCard } from '../pwa/InstallCard';
 import { normalizeRoomCode, ROOM_CODE_LENGTH } from '../net/room-code';
 import type { Profile } from '../profile/types';
 
@@ -93,6 +94,8 @@ export function Home({ profile, career, initialCode, savedRoomCode, notice, onEd
           </button>
         </div>
       </form>
+
+      <InstallCard />
     </main>
   );
 }

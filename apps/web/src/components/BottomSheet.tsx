@@ -26,7 +26,7 @@ export function BottomSheet({ title, open, onClose, children, footer, backdrop =
       {backdrop && <div className="fixed inset-0 z-20 bg-black/40" onClick={onClose} aria-hidden />}
       <section
         role="dialog"
-        className="animate-sheet-up fixed inset-x-0 bottom-16 z-30 mx-auto flex max-h-[70dvh] max-w-lg flex-col rounded-t-2xl border border-stone-700 bg-stone-900 shadow-2xl"
+        className="animate-sheet-up fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-h-[70dvh] max-w-lg flex-col rounded-t-2xl border border-stone-700 bg-stone-900 shadow-2xl"
       >
         <header className="flex items-center justify-between gap-2 border-b border-stone-800 px-4 py-2">
           <h2 className="min-w-0 truncate font-bold">{title}</h2>

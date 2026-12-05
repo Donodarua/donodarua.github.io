@@ -10,6 +10,7 @@ import type { Session } from './net/session';
 import { browserStore, loadHostRoom, loadIdentity } from './net/storage';
 import { emptyProfile, loadCareer, loadProfile, saveCareer, saveProfile } from './profile/storage';
 import type { Profile } from './profile/types';
+import { UpdateBanner } from './pwa/UpdateBanner';
 import { Home } from './screens/Home';
 import { ProfileScreen } from './screens/Profile';
 import { Room } from './screens/Room';
@@ -74,7 +75,12 @@ export function App() {
     });
   }, [session]);
 
-  const toast = <AchievementToast queue={toasts} onDone={nextToast} />;
+  const toast = (
+    <>
+      <AchievementToast queue={toasts} onDone={nextToast} />
+      <UpdateBanner inRoom={room !== null} />
+    </>
+  );
 
   if (!profile || editing) {
     return (

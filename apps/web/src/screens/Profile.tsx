@@ -311,7 +311,7 @@ export function ProfileScreen({ initial, career, onSave, onImport, onCancel }: P
       </UnlockedContext.Provider>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 border-t border-stone-800 bg-stone-900/95 p-4 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-0 border-t border-stone-800 bg-stone-900/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
         <div className="mx-auto flex max-w-lg flex-col gap-2">
           {error && <p className="text-center text-sm text-red-400">{error}</p>}
           <button
