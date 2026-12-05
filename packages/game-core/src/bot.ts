@@ -1,7 +1,7 @@
 // Bots (REGRAS.md, section 12). Pure: given the state, a bot picks its next action.
 // Bots use the same actions as people and every choice is checked with applyAction,
 // so a bot can never break a rule.
-import { MAX_LEVEL } from './config';
+import { JAIL_TURNS_BEFORE_FINE, MAX_LEVEL } from './config';
 import { applyAction } from './engine';
 import {
   alivePlayers,
@@ -491,7 +491,8 @@ function planJail(state: GameState, me: Player, level: BotLevel): ActionBody[] {
   if (!wantsOut) return [];
   const actions: ActionBody[] = [];
   if (me.jailFreeCards.length > 0) actions.push({ type: 'useJailCard' });
-  if (me.cash - fine >= (level === 'easy' ? 0 : reserve(state, me.id, level))) actions.push({ type: 'payJailFine' });
+  const fineAllowed = me.jailAttempts >= JAIL_TURNS_BEFORE_FINE;
+  if (fineAllowed && me.cash - fine >= (level === 'easy' ? 0 : reserve(state, me.id, level))) actions.push({ type: 'payJailFine' });
   return actions;
 }
 

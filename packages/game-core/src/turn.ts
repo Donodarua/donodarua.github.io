@@ -1,5 +1,5 @@
 // Turn flow: rolling, jail, ending the turn, round limits and the end of the game.
-import { DOUBLES_TO_JAIL, MAX_JAIL_ATTEMPTS } from './config';
+import { DOUBLES_TO_JAIL, JAIL_TURNS_BEFORE_FINE, MAX_JAIL_ATTEMPTS } from './config';
 import { requireCurrent, requirePhase } from './guards';
 import {
   alivePlayers,
@@ -65,6 +65,13 @@ export function payJailFine(ctx: Ctx, actorId: PlayerId): void {
   const player = requireCurrent(state, actorId);
   requirePhase(state, 'awaitingRoll');
   if (!player.inJail) throw new RuleError('NOT_IN_JAIL', 'Você não está na prisão.');
+  if (player.jailAttempts < JAIL_TURNS_BEFORE_FINE) {
+    const left = JAIL_TURNS_BEFORE_FINE - player.jailAttempts;
+    throw new RuleError(
+      'FINE_NOT_YET',
+      `A fiança só pode ser paga depois de ${JAIL_TURNS_BEFORE_FINE} rodadas na prisão (falta${left === 1 ? '' : 'm'} ${left}). Tente os dados iguais ou use a carta.`,
+    );
+  }
   const amount = state.config.jailFine * penaltyMultiplier(state);
   if (player.cash < amount) throw new RuleError('INSUFFICIENT_FUNDS', 'Dinheiro insuficiente para pagar a fiança.');
   charge(ctx, actorId, null, state.config.jailFine, 'jailFine', { penalty: true });

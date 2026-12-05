@@ -13,7 +13,7 @@ Escala de valores: os valores clássicos foram divididos por 100 (ex.: 1.500.000
 
 ## 2. Tabuleiro
 - 40 casas em volta do tabuleiro (ajustável).
-- Tipos de casa: Largada, Propriedade, Companhia/Serviço, Estação de metrô, Sorte, Revés, Imposto, Prisão/Visita, Parada Livre, Vá para a Prisão.
+- Tipos de casa: Largada, Propriedade, Companhia/Serviço, Estação de metrô, Sorte, Revés, Imposto, Prisão, Parada Livre, Vá para a Prisão.
 - Lista completa das casas (nome, tipo, preço, aluguéis, grupo de cor): ver o Anexo A.
 
 ## 3. Turno
@@ -46,8 +46,12 @@ Escala de valores: os valores clássicos foram divididos por 100 (ex.: 1.500.000
 - Propriedade com construções: vender as construções antes de hipotecar.
 
 ## 7. Prisão
-- Entra por: casa "Vá para a Prisão", carta ou três duplas seguidas.
-- Sair: pagar 500 Dólas, usar carta de saída livre ou tirar dados iguais (até 3 tentativas; na terceira, paga e sai).
+- Entra por: cair na casa da Prisão (pelos dados ou andando por carta), casa "Vá para a Prisão", carta ou três duplas seguidas. Não existe "só visitando". Mudou em 2026-12-05.
+- Sair, na própria vez, antes de rolar ou rolando:
+  - carta de saída livre: a qualquer momento;
+  - dados iguais: em qualquer tentativa;
+  - fiança de 500 Dólas: só depois de 2 rodadas preso sem sair (a partir da 3ª vez na prisão).
+- Na 3ª tentativa sem dados iguais, paga a fiança e sai.
 - Quem está preso ainda recebe aluguel e pode negociar.
 
 ## 8. Cartas
@@ -122,7 +126,7 @@ Pontos que as seções acima não definiam. O motor segue o jogo clássico. Conf
 - **Construir** exige que nenhuma propriedade do grupo esteja hipotecada.
 - **Hipotecar e negociar** exigem que o grupo inteiro esteja sem construções.
 - **Na sua vez:** construir, vender construções, hipotecar, desfazer hipoteca, vender ao banco e leiloar só na própria vez. Exceção: quem está devendo pode vender construções, hipotecar e vender ao banco para pagar.
-- **Prisão:** quem sai com dados iguais anda o valor dos dados, mas não joga de novo. A fiança pode ser paga antes de rolar os dados.
+- **Prisão:** quem sai com dados iguais anda o valor dos dados, mas não joga de novo. A fiança, quando já liberada (seção 7), pode ser paga antes de rolar os dados. Quem cai na Prisão tirando dados iguais vai preso e não joga de novo.
 - **Estações de metrô:** as hipotecadas também contam para o aluguel das outras.
 - **Falência com vários credores** (ex.: carta de pagar a cada jogador): tudo vai para o banco e as propriedades ficam sem dono.
 - **Quem herda um imóvel hipotecado** na falência de outro jogador paga na hora os 20% de juros.
@@ -153,7 +157,7 @@ A hipoteca de qualquer imóvel rende 50% do preço (seção 6).
 | 7 | Sorte | Sorte |
 | 8 | Travessa da Fofoca | Propriedade (azul-claro) |
 | 9 | Ladeira do Tropeço | Propriedade (azul-claro) |
-| 10 | Prisão / Só Visitando | Prisão |
+| 10 | Prisão | Prisão |
 | 11 | Rua da Feira Livre | Propriedade (rosa) |
 | 12 | Companhia Força e Luz | Companhia |
 | 13 | Largo do Pastel | Propriedade (rosa) |

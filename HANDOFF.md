@@ -320,3 +320,13 @@ Pedido do usuário: os acontecimentos passam rápido e ficava difícil entender 
 - Na caixa do celular, as linhas antigas ficam apagadas por opacidade, para manter as cores.
 - `.claude/launch.json`: o servidor `web` agora roda pelo Node (o `pnpm.exe` está bloqueado nesta máquina).
 - Testes: 75 no web. Verificado no navegador com dois bots, no computador e no celular.
+
+## Sessão 10 (cont.) — 2026-12-05 — Novas regras da prisão
+
+Pedido do usuário (`REGRAS.md` seções 2, 7, 17 e Anexo A):
+- Cair na casa da Prisão (dados ou carta) leva para a prisão. Não existe mais "Só Visitando"; a casa se chama só "Prisão". Com dupla, vai preso e não joga de novo.
+- Sair: carta de saída livre a qualquer momento da vez, dados iguais em qualquer tentativa, ou fiança só depois de 2 rodadas presas (`JAIL_TURNS_BEFORE_FINE = 2`, a partir da 3ª tentativa). Na 3ª tentativa sem dupla, paga e sai, como antes.
+- Motor: `payJailFine` recusa com `FINE_NOT_YET` antes disso; `resolveLanding` manda para a prisão na casa `jail`. O bot só tenta pagar quando pode.
+- Tela: "Você está na prisão (tentativa N de 3)", botão "Tentar dados iguais", "Usar carta" e o aviso "Fiança liberada daqui a N rodadas" até liberar o botão da fiança.
+- Testes: 161 no `game-core` e 75 no web. Tela verificada no navegador nas tentativas 1 e 3.
+- Interpretação adotada (a confirmar com o usuário se quiser outra): "depois de 2 rodadas" = a partir da 3ª vez na prisão.

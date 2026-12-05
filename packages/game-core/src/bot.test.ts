@@ -156,8 +156,17 @@ describe('jail', () => {
   });
 
   it('pays the fine when it can keep its reserve, otherwise tries the dice', () => {
-    expect(decide(jailed(10_000), 'ana')).toEqual({ type: 'payJailFine' });
-    expect(decide(jailed(1_000), 'ana')).toEqual({ type: 'roll' });
+    const afterTwoRounds = (cash: number) => {
+      const state = jailed(cash);
+      player(state, 'ana').jailAttempts = 2;
+      return state;
+    };
+    expect(decide(afterTwoRounds(10_000), 'ana')).toEqual({ type: 'payJailFine' });
+    expect(decide(afterTwoRounds(1_000), 'ana')).toEqual({ type: 'roll' });
+  });
+
+  it('only tries the dice before the fine is allowed', () => {
+    expect(decide(jailed(10_000), 'ana')).toEqual({ type: 'roll' });
   });
 
   it('hard bots stay in jail late in the game', () => {

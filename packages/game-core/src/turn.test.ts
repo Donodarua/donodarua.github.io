@@ -132,8 +132,17 @@ describe('jail', () => {
     expect(player(after, 'ana').cash).toBe(15_000 - 500);
   });
 
-  it('can pay 500 before rolling and then roll normally', () => {
-    let state = act(jailed(), 'ana', { type: 'payJailFine' }).state;
+  it('cannot pay the fine before 2 rounds in jail', () => {
+    expect(fail(jailed(), 'ana', { type: 'payJailFine' })).toBe('FINE_NOT_YET');
+    const state = jailed();
+    player(state, 'ana').jailAttempts = 1;
+    expect(fail(state, 'ana', { type: 'payJailFine' })).toBe('FINE_NOT_YET');
+  });
+
+  it('after 2 rounds in jail can pay 500 before rolling and then roll normally', () => {
+    const jailedTwice = jailed();
+    player(jailedTwice, 'ana').jailAttempts = 2;
+    let state = act(jailedTwice, 'ana', { type: 'payJailFine' }).state;
     expect(player(state, 'ana').inJail).toBe(false);
     expect(player(state, 'ana').cash).toBe(14_500);
     state = act(state, 'ana', { type: 'roll' }, [[2, 2]]).state;
@@ -149,6 +158,17 @@ describe('jail', () => {
     expect(player(after, 'ana').inJail).toBe(false);
     expect(player(after, 'ana').jailFreeCards).toEqual([]);
     expect(after.decks.luck.at(-1)).toBe('luck-13');
+  });
+
+  it('landing on the jail space with the dice means going to jail, even with doubles', () => {
+    const state = newGame();
+    player(state, 'ana').position = 4;
+    const { state: after, events } = act(state, 'ana', { type: 'roll' }, [[3, 3]]);
+    expect(player(after, 'ana').inJail).toBe(true);
+    expect(player(after, 'ana').position).toBe(10);
+    expect(events).toContainEqual({ type: 'wentToJail', playerId: 'ana' });
+    expect(after.turn.canRollAgain).toBe(false);
+    expect(getPhase(after)).toBe('awaitingEndTurn');
   });
 
   it('cannot pay the fine without being in jail', () => {

@@ -99,7 +99,10 @@ export function resolveLanding(ctx: Ctx, playerId: PlayerId): void {
 
   switch (space.kind) {
     case 'start':
+      return;
     case 'jail':
+      // No "just visiting": landing here means going to jail (REGRAS.md 7).
+      sendToJail(ctx, playerId);
       return;
     case 'freeParking': {
       if (state.config.houseRules.freeParkingJackpot && state.freeParkingPot > 0) {

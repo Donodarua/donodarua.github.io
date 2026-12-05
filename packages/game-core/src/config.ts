@@ -5,6 +5,8 @@ export const MAX_PLAYERS = 6;
 export const MAX_LEVEL = 5; // hotel
 export const DOUBLES_TO_JAIL = 3;
 export const MAX_JAIL_ATTEMPTS = 3;
+/** Failed rolls in jail before the fine may be paid (REGRAS.md 7). */
+export const JAIL_TURNS_BEFORE_FINE = 2;
 
 export const DEFAULT_CONFIG: GameConfig = {
   startingMoney: 15_000,

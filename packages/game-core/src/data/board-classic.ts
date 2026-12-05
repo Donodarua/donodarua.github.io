@@ -22,7 +22,7 @@ const spaces: Space[] = [
   { kind: 'card', name: 'Sorte', deck: 'luck' },
   property('Travessa da Fofoca', 'azul-claro', 1_000, [60, 300, 900, 2_700, 4_000, 5_500], 500),
   property('Ladeira do Tropeço', 'azul-claro', 1_200, [80, 400, 1_000, 3_000, 4_500, 6_000], 500),
-  { kind: 'jail', name: 'Prisão / Só Visitando' },
+  { kind: 'jail', name: 'Prisão' },
   property('Rua da Feira Livre', 'rosa', 1_400, [100, 500, 1_500, 4_500, 6_250, 7_500], 1_000),
   { kind: 'utility', name: 'Companhia Força e Luz', price: 1_500 },
   property('Largo do Pastel', 'rosa', 1_400, [100, 500, 1_500, 4_500, 6_250, 7_500], 1_000),

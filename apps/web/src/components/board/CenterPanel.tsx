@@ -1,5 +1,15 @@
 // Middle of the board: whose turn it is, the dice, the drawn card and the main action buttons.
-import { baseRent, debtsOf, getPhase, liquidationValue, penaltyMultiplier, type ActionBody, type GameState } from '@dono-da-rua/game-core';
+import {
+  baseRent,
+  debtsOf,
+  getPhase,
+  JAIL_TURNS_BEFORE_FINE,
+  liquidationValue,
+  MAX_JAIL_ATTEMPTS,
+  penaltyMultiplier,
+  type ActionBody,
+  type GameState,
+} from '@dono-da-rua/game-core';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AUTO_END_SECONDS, autoEndTurn, usePref } from '../../game/prefs';
 import type { PlayerLook } from '../../game/players';
@@ -47,6 +57,7 @@ export function CenterPanel({ state, myId, looks, anim, act, openSheet, paused }
 
   let status: ReactNode = null;
   const buttons: ReactNode[] = [];
+  const notes: string[] = [];
   const ready = !anim.animating;
 
   switch (phase) {
@@ -113,12 +124,24 @@ export function CenterPanel({ state, myId, looks, anim, act, openSheet, paused }
       break;
     }
     case 'awaitingRoll':
-      status = myTurn ? (state.turn.canRollAgain ? 'Dupla! Role de novo' : 'Sua vez!') : `Vez de ${current?.name ?? '?'}`;
+      if (current?.inJail) {
+        const attempt = current.jailAttempts + 1;
+        status = `${myTurn ? 'Você está' : `${current.name} está`} na prisão (tentativa ${attempt} de ${MAX_JAIL_ATTEMPTS})`;
+      } else {
+        status = myTurn ? (state.turn.canRollAgain ? 'Dupla! Role de novo' : 'Sua vez!') : `Vez de ${current?.name ?? '?'}`;
+      }
       if (myTurn && ready) {
-        buttons.push(<Big key="roll" tone="primary" onClick={() => act({ type: 'roll' })}>🎲 Rolar dados</Big>);
         if (me?.inJail && !state.turn.hasRolled) {
-          buttons.push(<Big key="fine" onClick={() => act({ type: 'payJailFine' })}>Fiança {money(state.config.jailFine)}</Big>);
+          buttons.push(<Big key="roll" tone="primary" onClick={() => act({ type: 'roll' })}>🎲 Tentar dados iguais</Big>);
           if (me.jailFreeCards.length > 0) buttons.push(<Big key="card" onClick={() => act({ type: 'useJailCard' })}>Usar carta</Big>);
+          if (me.jailAttempts >= JAIL_TURNS_BEFORE_FINE) {
+            buttons.push(<Big key="fine" onClick={() => act({ type: 'payJailFine' })}>Fiança {money(state.config.jailFine * penaltyMultiplier(state))}</Big>);
+          } else {
+            const left = JAIL_TURNS_BEFORE_FINE - me.jailAttempts;
+            notes.push(`Fiança liberada daqui a ${left} ${left === 1 ? 'rodada' : 'rodadas'}.`);
+          }
+        } else {
+          buttons.push(<Big key="roll" tone="primary" onClick={() => act({ type: 'roll' })}>🎲 Rolar dados</Big>);
         }
       }
       break;
@@ -153,6 +176,11 @@ export function CenterPanel({ state, myId, looks, anim, act, openSheet, paused }
       {anim.dice && <Dice values={anim.dice.values} rolling={anim.dice.rolling} />}
       {status && <p className="max-w-[60cqw] text-[3.4cqw] leading-tight text-stone-200">{status}</p>}
       {buttons.length > 0 && <div className="flex flex-wrap justify-center gap-[2cqw]">{buttons}</div>}
+      {notes.map((note) => (
+        <span key={note} className="text-[2.8cqw] text-stone-400">
+          {note}
+        </span>
+      ))}
       {myTurn && ready && phase === 'awaitingEndTurn' && <AutoEndToggle />}
       {myTurn && ready && (phase === 'awaitingRoll' || phase === 'awaitingEndTurn') && (
         <button type="button" onClick={() => openSheet('trade')} className="text-[3cqw] text-amber-300 underline">
