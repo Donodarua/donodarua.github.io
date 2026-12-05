@@ -306,5 +306,5 @@ Fase 6: PWA, polimento e deploy. Vale jogar uma partida contra bots difíceis e 
 - O botão de instalar e o cartão do iPhone (o navegador interno não oferece instalação). Cobertos por teste; conferir no celular depois do deploy.
 
 ### Próximo passo
-- Publicar (push na `main` dispara o deploy) e instalar no celular para conferir.
+- Publicado em 2026-12-05 (service worker ativo em https://donodarua.github.io/). Falta instalar no celular para conferir o botão e o ícone.
 - Depois: jogar contra bots difíceis e ajustar os números se ficarem fáceis ou chatos.
