@@ -222,7 +222,7 @@ A hipoteca de qualquer imóvel rende 50% do preço (seção 6).
 
 ### A.4 Companhias (casas 12 e 28)
 - Preço: 1.500 cada.
-- Aluguel = soma dos dados de quem parou × 40 (dono com 1 companhia) ou × 100 (dono com as 2).
+- Aluguel = soma dos dados de quem parou × D$ 500, tanto para o dono de 1 companhia quanto para o dono das 2. Exemplo: dados somam 6, paga D$ 3.000.
 
 ## Anexo B. Cartas
 

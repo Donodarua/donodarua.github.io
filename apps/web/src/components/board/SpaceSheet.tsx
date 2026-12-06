@@ -114,13 +114,20 @@ export function SpaceSheet({ state, index, looks, onClose }: SpaceSheetProps) {
         )}
 
         {space.kind === 'utility' && (
-          <ul className="flex flex-col gap-1">
-            {board.utilityMultipliers.map((m, i) => (
-              <li key={i}>
-                Dono com {i + 1} {i === 0 ? 'companhia' : 'companhias'}: {m}× o valor dos dados
-              </li>
-            ))}
-          </ul>
+          new Set(board.utilityMultipliers).size === 1 ? (
+            <p>
+              Quem cai aqui paga {money(board.utilityMultipliers[0] ?? 0)} por ponto dos dados. Exemplo: dados somam 6, paga{' '}
+              {money((board.utilityMultipliers[0] ?? 0) * 6)}.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-1">
+              {board.utilityMultipliers.map((m, i) => (
+                <li key={i}>
+                  Dono com {i + 1} {i === 0 ? 'companhia' : 'companhias'}: {money(m)} por ponto dos dados
+                </li>
+              ))}
+            </ul>
+          )
         )}
 
         {space.kind === 'tax' && <p>Quem cai aqui paga {money(space.amount)} ao banco.</p>}

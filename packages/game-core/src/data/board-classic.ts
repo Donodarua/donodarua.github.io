@@ -57,5 +57,5 @@ const spaces: Space[] = [
 export const CLASSIC_BOARD: BoardDefinition = {
   spaces,
   transitRents: [250, 500, 1_000, 2_000],
-  utilityMultipliers: [40, 100],
+  utilityMultipliers: [500, 500],
 };

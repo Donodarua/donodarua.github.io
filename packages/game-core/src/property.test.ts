@@ -221,14 +221,14 @@ describe('rent', () => {
     expect(player(act(two, 'ana', { type: 'roll' }, [[1, 4]]).state, 'beto').cash).toBe(15_000 + 500);
   });
 
-  it('utility rent is the dice total times 40, or 100 with both utilities', () => {
+  it('utility rent is D$ 500 per point on the dice, with one or both utilities', () => {
     const one = give(newGame(), 'beto', [LUZ]);
     place(one, 'ana', 7);
-    expect(player(act(one, 'ana', { type: 'roll' }, [[2, 3]]).state, 'beto').cash).toBe(15_000 + 5 * 40);
+    expect(player(act(one, 'ana', { type: 'roll' }, [[2, 3]]).state, 'beto').cash).toBe(15_000 + 5 * 500);
 
     const both = give(newGame(), 'beto', [LUZ, AGUAS]);
     place(both, 'ana', 7);
-    expect(player(act(both, 'ana', { type: 'roll' }, [[2, 3]]).state, 'beto').cash).toBe(15_000 + 5 * 100);
+    expect(player(act(both, 'ana', { type: 'roll' }, [[2, 3]]).state, 'beto').cash).toBe(15_000 + 5 * 500);
   });
 
   it('landing on your own property costs nothing', () => {
