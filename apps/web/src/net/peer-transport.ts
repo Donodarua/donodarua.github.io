@@ -1,19 +1,26 @@
 // Real network: PeerJS with its free broker. Its default ICE config already includes
 // Google's public STUN and PeerJS's free public TURN servers.
 import Peer, { type DataConnection, type PeerError } from 'peerjs';
+import { ChunkAssembler, splitMessage } from './chunking';
 import { TransportError, type Connection, type Transport } from './transport';
 
 const CONNECT_TIMEOUT_MS = 10_000;
+let nextChunkId = 0;
 
 class PeerConnection implements Connection {
   readonly remoteId: string;
+  private readonly assembler = new ChunkAssembler();
+  private readonly handlers: ((message: unknown) => void)[] = [];
 
   constructor(private readonly connection: DataConnection) {
     this.remoteId = connection.peer;
   }
 
   send(message: unknown): void {
-    if (this.connection.open) void this.connection.send(message);
+    if (!this.connection.open) return;
+    nextChunkId += 1;
+    // Big messages (photos, long games) go in pieces: PeerJS drops JSON messages over ~16 KB.
+    for (const part of splitMessage(message, `${Date.now().toString(36)}-${nextChunkId}`)) void this.connection.send(part);
   }
 
   close(): void {
@@ -21,7 +28,13 @@ class PeerConnection implements Connection {
   }
 
   onMessage(handler: (message: unknown) => void): void {
-    this.connection.on('data', handler);
+    if (this.handlers.length === 0) {
+      this.connection.on('data', (data) => {
+        const whole = this.assembler.push(data);
+        if (whole) this.handlers.forEach((h) => h(whole.message));
+      });
+    }
+    this.handlers.push(handler);
   }
 
   onClose(handler: () => void): void {

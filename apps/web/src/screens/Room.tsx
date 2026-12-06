@@ -50,6 +50,13 @@ export function Room({ session, host, transport, onLeave, onEditProfile }: RoomP
     if (chatOpen) setSeen(view.chat.length);
   }, [chatOpen, view.chat.length]);
   const unread = chatOpen ? 0 : Math.max(0, view.chat.length - seen);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (view.status !== 'connecting') return;
+    setSlow(false);
+    const timer = setTimeout(() => setSlow(true), 15_000);
+    return () => clearTimeout(timer);
+  }, [view.status]);
 
   // Only one panel at a time: chat and game sheets share the bottom of the screen.
   const setSheet = (next: GameSheet | null) => {
@@ -147,7 +154,14 @@ export function Room({ session, host, transport, onLeave, onEditProfile }: RoomP
       </header>
 
       {view.status === 'connecting' && (
-        <p className="rounded-xl bg-stone-800 p-3 text-center text-stone-300">Conectando à sala...</p>
+        <div className="rounded-xl bg-stone-800 p-3 text-center text-stone-300">
+          <p>Conectando à sala...</p>
+          {slow && (
+            <p className="mt-2 text-sm text-stone-400">
+              Está demorando. Confira o código da sala e peça ao anfitrião para deixar a aba do jogo aberta e visível.
+            </p>
+          )}
+        </div>
       )}
       {view.status === 'hostLost' && (
         <p className="rounded-xl bg-red-950 p-3 text-center text-red-200">⚠️ Anfitrião desconectado. Tentando reconectar...</p>
