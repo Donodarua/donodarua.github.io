@@ -156,7 +156,19 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
         />
       )}
       {sheet === 'auction' && <AuctionSheet state={state} myId={myId} looks={looks} act={act} onClose={() => setSheet(null)} />}
-      {sheet === 'trade' && <TradeSheet state={state} myId={myId} looks={looks} act={act} onClose={() => setSheet(null)} />}
+      {sheet === 'trade' && (
+        <TradeSheet
+          state={state}
+          myId={myId}
+          looks={looks}
+          act={act}
+          onClose={() => setSheet(null)}
+          onAuction={() => {
+            setOwner(null);
+            setSheet('properties');
+          }}
+        />
+      )}
       {sheet === 'log' && <GameInfoSheet state={state} myId={myId} log={view.log} act={act} onClose={() => setSheet(null)} />}
 
       <OvertimeVote state={state} myId={myId} act={act} />

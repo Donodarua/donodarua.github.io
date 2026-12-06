@@ -52,9 +52,48 @@ export function proposeTrade(ctx: Ctx, actorId: PlayerId, to: PlayerId, offer: T
   emit(ctx, { type: 'tradeProposed', from: actorId, to });
 }
 
+function owedTo(state: GameState, debtor: PlayerId, creditor: PlayerId): number {
+  return state.debts.filter((d) => d.debtor === debtor && d.creditor === creditor).reduce((sum, d) => sum + d.amount, 0);
+}
+
+/**
+ * Debt deal (REGRAS.md 11.1): someone who owes a player offers properties and/or jail cards
+ * for a debt relief of their choice. The creditor accepts or rejects; no counterproposal.
+ */
+export function proposeDebtDeal(
+  ctx: Ctx,
+  actorId: PlayerId,
+  to: PlayerId,
+  offer: { properties: number[]; jailFreeCards: number; relief: number },
+): void {
+  const state = ctx.state;
+  requirePhase(state, 'debt');
+  requireAlive(state, actorId);
+  requireAlive(state, to);
+  const owed = owedTo(state, actorId, to);
+  if (owed === 0) throw new RuleError('NO_DEBT', 'Você não deve nada a esse jogador.');
+  if (!Number.isInteger(offer.relief) || offer.relief < 1) {
+    throw new RuleError('INVALID_AMOUNT', 'Diga quanto da dívida quer abater.');
+  }
+  if (offer.relief > owed) {
+    throw new RuleError('INVALID_AMOUNT', `O abatimento não pode passar da dívida (D$ ${owed.toLocaleString('pt-BR')}).`);
+  }
+  if (!Array.isArray(offer.properties)) throw new RuleError('INVALID_TRADE', 'Proposta inválida.');
+  const give: TradeAssets = { money: 0, properties: [...offer.properties], jailFreeCards: offer.jailFreeCards };
+  validateAssets(state, actorId, give);
+  if (give.properties.length === 0 && give.jailFreeCards === 0) {
+    throw new RuleError('INVALID_TRADE', 'Escolha pelo menos um imóvel ou carta para oferecer.');
+  }
+  state.trade = { from: actorId, to, give, receive: { money: 0, properties: [], jailFreeCards: 0 }, debtRelief: offer.relief };
+  emit(ctx, { type: 'tradeProposed', from: actorId, to });
+}
+
 export function counterTrade(ctx: Ctx, actorId: PlayerId, offer: TradeOffer): void {
   const state = ctx.state;
   const trade = requireTradeTarget(state, actorId);
+  if (trade.debtRelief !== undefined) {
+    throw new RuleError('DEBT_DEAL', 'Num acordo de dívida, só dá para aceitar ou recusar.');
+  }
   state.trade = buildTrade(state, actorId, trade.from, offer);
   emit(ctx, { type: 'tradeProposed', from: actorId, to: trade.from });
 }
@@ -88,6 +127,10 @@ export function acceptTrade(ctx: Ctx, actorId: PlayerId): void {
   // Re-check: nothing may have changed, but the proposal must still be valid.
   validateAssets(state, trade.from, trade.give);
   validateAssets(state, trade.to, trade.receive);
+  const relief = trade.debtRelief ?? 0;
+  if (relief > owedTo(state, trade.from, trade.to)) {
+    throw new RuleError('INVALID_AMOUNT', 'O abatimento passa do valor da dívida.');
+  }
 
   const from = findPlayer(state, trade.from);
   const to = findPlayer(state, trade.to);
@@ -100,4 +143,17 @@ export function acceptTrade(ctx: Ctx, actorId: PlayerId): void {
 
   state.trade = null;
   emit(ctx, { type: 'tradeAccepted', from: trade.from, to: trade.to });
+
+  if (relief > 0) {
+    let left = relief;
+    for (const debt of state.debts) {
+      if (left === 0) break;
+      if (debt.debtor !== trade.from || debt.creditor !== trade.to) continue;
+      const cut = Math.min(debt.amount, left);
+      debt.amount -= cut;
+      left -= cut;
+    }
+    state.debts = state.debts.filter((d) => d.amount > 0);
+    emit(ctx, { type: 'debtForgiven', debtor: trade.from, creditor: trade.to, amount: relief });
+  }
 }

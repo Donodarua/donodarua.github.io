@@ -115,3 +115,96 @@ describe('debts', () => {
     expect(fail(after, 'beto', { type: 'roll' })).toBe('GAME_OVER');
   });
 });
+
+describe('raising money for a debt: auction or deal with the creditor (11.1)', () => {
+  // Ana owes Beto 200 (Viela rent with houses), has 100 in cash and owns Rua do Varal.
+  function inDebt() {
+    const state = give(newGame(), 'beto', [1, VIELA], 1);
+    give(state, 'ana', [VARAL]);
+    setCash(state, 'ana', 100);
+    return act(state, 'ana', { type: 'roll' }, [[1, 2]]).state;
+  }
+  const deal = (to: string, properties: number[], relief: number, jailFreeCards = 0) =>
+    ({ type: 'proposeDebtDeal', to, properties, jailFreeCards, relief }) as const;
+
+  it('the creditor accepts a property for the whole debt', () => {
+    let state = act(inDebt(), 'ana', deal('beto', [VARAL], 200)).state;
+    expect(getPhase(state)).toBe('trade');
+    expect(fail(state, 'ana', { type: 'payDebt' })).toBe('WRONG_PHASE');
+    const result = act(state, 'beto', { type: 'acceptTrade' });
+    state = result.state;
+    expect(types(result.events)).toContain('debtForgiven');
+    expect(prop(state, VARAL).owner).toBe('beto');
+    expect(state.debts).toEqual([]);
+    expect(player(state, 'ana').cash).toBe(100);
+    expect(player(state, 'beto').cash).toBe(15_000);
+    expect(getPhase(state)).toBe('awaitingEndTurn');
+  });
+
+  it('a partial relief leaves the rest of the debt to pay', () => {
+    let state = act(inDebt(), 'ana', deal('beto', [VARAL], 150)).state;
+    state = act(state, 'beto', { type: 'acceptTrade' }).state;
+    expect(state.debts).toEqual([{ debtor: 'ana', creditor: 'beto', amount: 50, toPot: false }]);
+    expect(getPhase(state)).toBe('debt');
+    state = act(state, 'ana', { type: 'payDebt' }).state;
+    expect(player(state, 'ana').cash).toBe(50);
+    expect(player(state, 'beto').cash).toBe(15_050);
+  });
+
+  it('a rejected or cancelled deal goes back to the debt', () => {
+    const proposed = act(inDebt(), 'ana', deal('beto', [VARAL], 200)).state;
+    for (const state of [act(proposed, 'beto', { type: 'rejectTrade' }).state, act(proposed, 'ana', { type: 'cancelTrade' }).state]) {
+      expect(getPhase(state)).toBe('debt');
+      expect(prop(state, VARAL).owner).toBe('ana');
+      expect(state.debts).toHaveLength(1);
+    }
+  });
+
+  it('only the creditor answers, and there is no counterproposal', () => {
+    const proposed = act(inDebt(), 'ana', deal('beto', [VARAL], 200)).state;
+    expect(fail(proposed, 'caio', { type: 'acceptTrade' })).toBe('NOT_YOUR_TRADE');
+    expect(fail(proposed, 'beto', { type: 'counterTrade', ...{ give: { money: 0, properties: [], jailFreeCards: 0 }, receive: { money: 0, properties: [VARAL], jailFreeCards: 0 } } })).toBe('DEBT_DEAL');
+  });
+
+  it('checks the relief and what is offered', () => {
+    const state = inDebt();
+    expect(fail(state, 'ana', deal('beto', [VARAL], 201))).toBe('INVALID_AMOUNT');
+    expect(fail(state, 'ana', deal('beto', [VARAL], 0))).toBe('INVALID_AMOUNT');
+    expect(fail(state, 'ana', deal('beto', [], 100))).toBe('INVALID_TRADE');
+    expect(fail(state, 'ana', deal('beto', [VIELA], 100))).toBe('NOT_OWNER');
+    expect(fail(state, 'ana', deal('caio', [VARAL], 100))).toBe('NO_DEBT');
+    expect(fail(state, 'caio', deal('beto', [], 100))).toBe('NO_DEBT');
+    expect(fail(state, 'ana', deal('beto', [VARAL], 100, 1))).toBe('NO_JAIL_CARD');
+  });
+
+  it('cannot be proposed outside a debt', () => {
+    expect(fail(give(newGame(), 'ana', [VARAL]), 'ana', deal('beto', [VARAL], 100))).toBe('WRONG_PHASE');
+  });
+
+  it('the debtor can auction a property; the money goes to them and the debt waits', () => {
+    let state = act(inDebt(), 'ana', { type: 'startAuction', space: VARAL, minBid: 100 }).state;
+    expect(getPhase(state)).toBe('auction');
+    expect(state.auction?.bidders).toEqual(['beto', 'caio']);
+    state = act(state, 'beto', { type: 'bid', amount: 500 }).state;
+    state = act(state, 'caio', { type: 'passBid' }).state;
+    state = act(state, 'ana', { type: 'decideAuction', accept: true }).state;
+    expect(prop(state, VARAL).owner).toBe('beto');
+    expect(player(state, 'ana').cash).toBe(600);
+    expect(getPhase(state)).toBe('debt');
+    state = act(state, 'ana', { type: 'payDebt' }).state;
+    expect(player(state, 'ana').cash).toBe(400);
+  });
+
+  it('a debtor outside their turn can auction too; others cannot during the debt', () => {
+    let state = stackCard(newGame(), 'luck', 'luck-05');
+    give(state, 'beto', [VARAL]);
+    setCash(state, 'beto', 0);
+    place(state, 'ana', 4);
+    state = act(state, 'ana', { type: 'roll' }, [[1, 2]]).state;
+    expect(getPhase(state)).toBe('debt');
+    expect(fail(state, 'ana', { type: 'startAuction', space: 1, minBid: 100 })).toBe('NOT_YOUR_TURN');
+    state = act(state, 'beto', { type: 'startAuction', space: VARAL, minBid: 100 }).state;
+    // Bidding starts with the player after the seller.
+    expect(state.auction?.bidders).toEqual(['caio', 'ana']);
+  });
+});

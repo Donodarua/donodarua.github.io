@@ -342,3 +342,30 @@ describe('bot-only games', () => {
     expect(state.winners.length).toBeGreaterThan(0);
   });
 });
+
+describe('bots as creditors in a debt deal', () => {
+  // Ana lands on Viela with a hotel (Beto, the bot) and offers Rua do Varal (1.000).
+  function owing(relief: (debt: number) => number) {
+    const state = give(newGame(), 'beto', [BECO, VIELA], 5);
+    give(state, 'ana', [VARAL]);
+    setCash(state, 'ana', 100);
+    const inDebt = act(state, 'ana', { type: 'roll' }, [[1, 2]]).state;
+    const debt = inDebt.debts[0]?.amount ?? 0;
+    expect(debt).toBeGreaterThan(2_000);
+    return act(inDebt, 'ana', { type: 'proposeDebtDeal', to: 'beto', properties: [VARAL], jailFreeCards: 0, relief: relief(debt) }).state;
+  }
+
+  it('waits for the creditor and accepts a property worth more than the relief', () => {
+    const state = owing(() => 200);
+    expect(waitingFor(state)).toEqual(['beto']);
+    expect(decide(state, 'beto', 'medium')).toEqual({ type: 'acceptTrade' });
+  });
+
+  it('refuses to forgive much more than the property is worth', () => {
+    expect(decide(owing((debt) => debt), 'beto', 'medium')).toEqual({ type: 'rejectTrade' });
+  });
+
+  it('easy bots always refuse', () => {
+    expect(decide(owing(() => 200), 'beto', 'easy')).toEqual({ type: 'rejectTrade' });
+  });
+});

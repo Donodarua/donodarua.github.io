@@ -120,6 +120,8 @@ export function describeEventParts(state: GameState, event: GameEvent): EventPar
       return [`${name(event.to)} recusou a proposta.`];
     case 'tradeCancelled':
       return [`${name(event.from)} cancelou a proposta.`];
+    case 'debtForgiven':
+      return [gain(`${name(event.creditor)} abateu ${money(event.amount)} da dívida de ${name(event.debtor)}.`)];
     case 'turnStarted':
       return [`Vez de ${name(event.playerId)} (rodada ${event.round}).`];
     case 'overtimeProposed':

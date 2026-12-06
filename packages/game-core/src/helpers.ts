@@ -176,9 +176,11 @@ export function debtsOf(state: GameState, id: PlayerId): number {
 /** What kind of decision the game is waiting for. */
 export function getPhase(state: GameState): Phase {
   if (state.status === 'finished') return 'gameOver';
-  if (state.debts.length > 0) return 'debt';
+  // An auction or a trade can only start while debts are pending when the debtor uses it to
+  // raise money (REGRAS.md 11.1), so they come first: the debt waits for them.
   if (state.auction) return 'auction';
   if (state.trade) return 'trade';
+  if (state.debts.length > 0) return 'debt';
   if (state.pendingBuy !== null) return 'buyDecision';
   if (!state.turn.hasRolled || state.turn.canRollAgain) return 'awaitingRoll';
   return 'awaitingEndTurn';

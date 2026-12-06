@@ -5,9 +5,11 @@ import {
   bankSaleValue,
   baseRent,
   buildingSaleValue,
+  debtsOf,
   emit,
   findPlayer,
   getOwnable,
+  getPhase,
   getProp,
   getSpace,
   groupHasBuildings,
@@ -81,15 +83,22 @@ export function sellToBank(ctx: Ctx, actorId: PlayerId, index: number): void {
 
 export function startAuction(ctx: Ctx, actorId: PlayerId, index: number, minBid: number): void {
   const state = ctx.state;
-  requireCurrent(state, actorId);
-  requirePhase(state, 'awaitingRoll', 'awaitingEndTurn');
+  // A player in debt may auction a property to raise money, even outside their turn.
+  if (getPhase(state) === 'debt') {
+    requireAlive(state, actorId);
+    if (debtsOf(state, actorId) === 0) throw new RuleError('NOT_YOUR_TURN', 'Aguarde os outros jogadores pagarem as dívidas.');
+  } else {
+    requireCurrent(state, actorId);
+    requirePhase(state, 'awaitingRoll', 'awaitingEndTurn');
+  }
   const { prop } = requireOwnedFree(ctx, actorId, index, 'leiloar');
   if (prop.mortgaged) throw new RuleError('MORTGAGED', 'Imóvel hipotecado não pode ser leiloado. Só o banco compra.');
   if (!Number.isInteger(minBid) || minBid < 1) throw new RuleError('INVALID_AMOUNT', 'O lance mínimo precisa ser de pelo menos D$ 1.');
   const count = state.players.length;
+  const sellerSeat = state.players.findIndex((p) => p.id === actorId);
   const bidders: PlayerId[] = [];
   for (let step = 1; step < count; step++) {
-    const player = state.players[(state.currentPlayer + step) % count];
+    const player = state.players[(sellerSeat + step) % count];
     if (player && !player.bankrupt) bidders.push(player.id);
   }
   state.auctionsHeld += 1;

@@ -374,6 +374,13 @@ function planTradeAnswer(state: GameState, me: Player, level: BotLevel): ActionB
   if (!trade || trade.to !== me.id) return [];
   // Easy bots never trade (REGRAS.md 12).
   if (level === 'easy') return [{ type: 'rejectTrade' }];
+  if (trade.debtRelief !== undefined) {
+    // Debt deal: forgiving part of the debt costs the bot that money, like paying it.
+    const forgiven: TradeAssets = { money: trade.debtRelief, properties: [], jailFreeCards: 0 };
+    const gain = tradeGain(state, me.id, trade.from, trade.give, forgiven, level);
+    const needed = level === 'medium' ? Math.max(200, trade.debtRelief * 0.15) : Math.max(50, trade.debtRelief * 0.05);
+    return [{ type: gain >= needed ? 'acceptTrade' : 'rejectTrade' }];
+  }
   // The bot gets `trade.give` and hands over `trade.receive`.
   const gain = tradeGain(state, me.id, trade.from, trade.give, trade.receive, level);
   const handed = assetsWorth(state, trade.receive);

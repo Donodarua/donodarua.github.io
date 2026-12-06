@@ -16,7 +16,7 @@ import {
   unmortgage,
 } from './property';
 import { rollDie } from './rng';
-import { acceptTrade, cancelTrade, counterTrade, proposeTrade, rejectTrade } from './trade';
+import { acceptTrade, cancelTrade, counterTrade, proposeDebtDeal, proposeTrade, rejectTrade } from './trade';
 import { advanceTurn, endTurn, finishGame, payJailFine, roll, useJailCard } from './turn';
 import type { Action, ActionResult, GameState } from './types';
 
@@ -90,6 +90,8 @@ function dispatch(ctx: Ctx, action: Action): void {
       return rejectTrade(ctx, actor);
     case 'cancelTrade':
       return cancelTrade(ctx, actor);
+    case 'proposeDebtDeal':
+      return proposeDebtDeal(ctx, actor, action.to, action);
     case 'payDebt':
       return payDebt(ctx, actor);
     case 'declareBankruptcy':

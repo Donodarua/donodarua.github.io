@@ -65,13 +65,14 @@ export function CenterPanel({ state, myId, looks, anim, act, openSheet, paused }
       status = `🏆 ${state.winners.map(name).join(' e ')} venceu!`;
       break;
     case 'debt': {
-      const debtor = state.debts[0]?.debtor ?? null;
+      const debtor = debtsOf(state, myId) > 0 ? myId : (state.debts[0]?.debtor ?? null);
       const owed = debtor ? debtsOf(state, debtor) : 0;
       status = debtor === myId ? `Você precisa pagar ${money(owed)}` : `${name(debtor)} precisa pagar ${money(owed)}`;
       if (debtor === myId && ready) {
         const canRaise = liquidationValue(state, myId);
         if ((me?.cash ?? 0) >= owed) buttons.push(<Big key="pay" tone="primary" onClick={() => act({ type: 'payDebt' })}>Pagar {money(owed)}</Big>);
         else buttons.push(<Big key="props" tone="primary" onClick={() => openSheet('properties')}>Vender ou hipotecar</Big>);
+        buttons.push(<Big key="deal" onClick={() => openSheet('trade')}>🤝 Negociar ou leiloar</Big>);
         buttons.push(
           <Big
             key="bk"
@@ -103,7 +104,10 @@ export function CenterPanel({ state, myId, looks, anim, act, openSheet, paused }
     case 'trade': {
       const trade = state.trade;
       if (trade) {
-        status = `🤝 ${name(trade.from)} fez uma proposta a ${name(trade.to)}`;
+        status =
+          trade.debtRelief !== undefined
+            ? `🤝 ${name(trade.from)} quer abater ${money(trade.debtRelief)} da dívida com ${name(trade.to)}`
+            : `🤝 ${name(trade.from)} fez uma proposta a ${name(trade.to)}`;
         if (trade.to === myId || trade.from === myId) {
           buttons.push(<Big key="trade" tone="primary" onClick={() => openSheet('trade')}>Ver proposta</Big>);
         }

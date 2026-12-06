@@ -29,7 +29,7 @@ Escala de valores: os valores clássicos foram divididos por 100 (ex.: 1.500.000
 - Casa com dono: o aluguel é obrigatório. Valor da tabela da propriedade. Dobra se o dono tem o grupo de cor completo e sem construções.
 - Companhias e estações: o aluguel cresce conforme a quantidade que o dono possui.
 - **Venda ao banco:** o dono pode vender um imóvel ao banco a qualquer momento da própria vez (ou quando está devendo). O banco paga o preço de tabela. Se o imóvel estiver hipotecado, o banco paga só 25% do preço (o dono já recebeu 50% na hipoteca e perde os 25% restantes). As construções do grupo precisam ser vendidas antes (pela metade do custo, seção 5). O imóvel volta a ficar sem dono.
-- **Leilão:** só para imóveis que já têm dono. Na própria vez, o dono abre o leilão de um imóvel dele e define um lance mínimo. Os outros jogadores dão lances em rodada, começando pelo jogador seguinte ao dono; o dono não dá lance. O primeiro lance precisa ser pelo menos o mínimo e cada lance seguinte precisa cobrir o atual. Quem desiste sai do leilão. Quando sobra só quem deu o maior lance, o dono aceita (o comprador paga ao dono e leva o imóvel) ou recusa (fica tudo como estava). Se ninguém der lance, o imóvel fica com o dono.
+- **Leilão:** só para imóveis que já têm dono. Na própria vez (ou quando está devendo, seção 11.1), o dono abre o leilão de um imóvel dele e define um lance mínimo. Os outros jogadores dão lances em rodada, começando pelo jogador seguinte ao dono; o dono não dá lance. O primeiro lance precisa ser pelo menos o mínimo e cada lance seguinte precisa cobrir o atual. Quem desiste sai do leilão. Quando sobra só quem deu o maior lance, o dono aceita (o comprador paga ao dono e leva o imóvel) ou recusa (fica tudo como estava). Se ninguém der lance, o imóvel fica com o dono.
 - Não é possível leiloar imóvel hipotecado nem imóvel de grupo com construções.
 
 ## 5. Construções
@@ -67,7 +67,7 @@ Escala de valores: os valores clássicos foram divididos por 100 (ex.: 1.500.000
 - Parada Livre: nada acontece.
 
 ## 10. Negociação entre jogadores
-- Só pode ser feita durante o próprio turno.
+- Só pode ser feita durante o próprio turno. Exceção: o acordo de dívida da seção 11.1.
 - Uma proposta contém dinheiro, propriedades e cartas de saída livre de cada lado.
 - Propriedades com construções não podem ser negociadas até as construções serem vendidas.
 - Propriedades hipotecadas não podem ser negociadas.
@@ -76,6 +76,14 @@ Escala de valores: os valores clássicos foram divididos por 100 (ex.: 1.500.000
 ## 11. Falência
 - Quem não consegue pagar uma dívida precisa vender construções, hipotecar ou vender imóveis ao banco para levantar dinheiro.
 - Se ainda não bastar, está falido: todos os bens vão para o credor. Se a dívida era com o banco, as propriedades voltam ao banco, sem dono.
+
+### 11.1 Negociar a dívida ou leiloar para pagar (adicionada em 2026-12-05)
+- Quem está devendo (aluguel ou outra dívida), mesmo fora da própria vez, pode:
+  - **Leiloar** um imóvel dele, como na seção 4. Todos os outros jogadores dão lance, começando pelo seguinte ao devedor. O dinheiro do lance aceito vai para o devedor, que depois paga a dívida.
+  - **Propor um acordo ao credor**, se a dívida for com um jogador: oferece imóveis e/ou cartas de saída livre e diz quanto quer abater da dívida (de D$ 1 até o valor devido àquele credor). O valor do abatimento fica a critério do devedor.
+- O credor só aceita ou recusa o acordo; não há contraproposta. Aceito: os itens passam para o credor e a dívida diminui no valor combinado. O que sobrar continua para pagar.
+- Valem as mesmas restrições da negociação: sem imóveis hipotecados e sem imóveis de grupo com construções.
+- Dívida com o banco (imposto, por exemplo) não tem acordo, só leilão.
 
 ## 12. Bots
 - Níveis: fácil, médio, difícil.

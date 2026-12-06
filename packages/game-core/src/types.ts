@@ -158,6 +158,11 @@ export interface Trade {
   give: TradeAssets;
   /** What `from` receives. */
   receive: TradeAssets;
+  /**
+   * Debt deal (REGRAS.md 11.1): `from` owes `to` and offers `give` to have this much of the
+   * debt forgiven. `to` can only accept or reject.
+   */
+  debtRelief?: number;
 }
 
 export type OvertimeState =
@@ -232,6 +237,7 @@ export type ActionBody =
   | { type: 'acceptTrade' }
   | { type: 'rejectTrade' }
   | { type: 'cancelTrade' }
+  | { type: 'proposeDebtDeal'; to: PlayerId; properties: number[]; jailFreeCards: number; relief: number }
   | { type: 'payDebt' }
   | { type: 'declareBankruptcy' }
   | { type: 'proposeOvertime' }
@@ -279,6 +285,7 @@ export type GameEvent =
   | { type: 'tradeAccepted'; from: PlayerId; to: PlayerId }
   | { type: 'tradeRejected'; from: PlayerId; to: PlayerId }
   | { type: 'tradeCancelled'; from: PlayerId; to: PlayerId }
+  | { type: 'debtForgiven'; debtor: PlayerId; creditor: PlayerId; amount: number }
   | { type: 'turnStarted'; playerId: PlayerId; round: number }
   | { type: 'overtimeProposed'; playerId: PlayerId }
   | { type: 'overtimeVoted'; playerId: PlayerId; accept: boolean }

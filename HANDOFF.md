@@ -330,3 +330,31 @@ Pedido do usuário (`REGRAS.md` seções 2, 7, 17 e Anexo A):
 - Tela: "Você está na prisão (tentativa N de 3)", botão "Tentar dados iguais", "Usar carta" e o aviso "Fiança liberada daqui a N rodadas" até liberar o botão da fiança.
 - Testes: 161 no `game-core` e 75 no web. Tela verificada no navegador nas tentativas 1 e 3.
 - Interpretação adotada (a confirmar com o usuário se quiser outra): "depois de 2 rodadas" = a partir da 3ª vez na prisão.
+
+## Sessão 11 — 2026-12-05 — iPhone sem entrar, companhias e acordo de dívida
+
+Três pedidos do usuário, feitos e commitados um por vez.
+
+### 1. Convidado de iPhone preso em "Entrando na sala..."
+- Causa: o PeerJS 1.5 recusa mensagens JSON de 16.300 bytes ou mais (`Message too big for JSON channel`) e descarta a mensagem. A foto de perfil (no iPhone o Safari não gera WebP e cai no JPEG, maior) fazia o `hello` ou a sala de espera passar disso. O estado da partida já começa com ~11 KB e também passaria em partidas longas.
+- Reproduzido no navegador com foto de ~15 KB: com o código antigo o convidado ficou preso e o anfitrião registrou o erro; com a correção entrou e a partida começou.
+- Correção: `net/chunking.ts` (testado) divide mensagens grandes em pedaços de 5.000 caracteres e junta do outro lado; `peer-transport.ts` usa isso. Anfitrião e convidado precisam estar na versão nova (o PWA avisa a atualização).
+- `Room.tsx`: depois de 15 s em "Conectando", aparece uma dica (conferir o código e manter a aba do anfitrião aberta).
+
+### 2. Companhias
+- Aluguel = soma dos dados × D$ 500, com 1 ou 2 companhias (`utilityMultipliers: [500, 500]`). `REGRAS.md` A.4 e a ficha da casa atualizados.
+
+### 3. Negociar a dívida ou leiloar (`REGRAS.md` 11.1)
+- Motor:
+  - `getPhase`: leilão e negociação agora vêm antes da dívida (só podem coexistir quando o devedor os usa para pagar).
+  - `startAuction` aceito na fase de dívida para quem deve, mesmo fora da vez; os lances começam pelo jogador seguinte ao vendedor.
+  - Nova ação `proposeDebtDeal { to, properties, jailFreeCards, relief }`: vira um `Trade` com `debtRelief`. O credor só aceita ou recusa (`counterTrade` dá `DEBT_DEAL`). Ao aceitar, os itens vão ao credor e a dívida cai; evento `debtForgiven`.
+  - Bot credor: trata o abatimento como dinheiro dado e aceita se ganhar com a troca (fácil sempre recusa).
+- Tela: na dívida, botão "🤝 Negociar ou leiloar" abre a folha de negociação com "Leiloar um imóvel" (abre Minhas propriedades) e o formulário do acordo (imóveis, cartas, quanto abater). O credor vê "Aceitar / Recusar" e o valor do abatimento.
+- Testes: 172 no `game-core` e 79 no web. Verificado no navegador (convidado no celular): acordo de D$ 6.000 numa dívida de D$ 10.000 e leilão durante a dívida, com o dinheiro indo ao devedor.
+
+### Observação
+- O bot ainda avalia as companhias pelo preço de tabela (1.500); com o aluguel novo elas valem mais. Ajustar se os bots ficarem fáceis.
+
+### Próximo passo
+- Fazer push para publicar e pedir à jogadora de iPhone para testar de novo (recarregar a página para pegar a versão nova).

@@ -1,5 +1,5 @@
 // Trades: make a proposal on your turn, answer one (accept, refuse, counter), or watch one.
-import { getPhase, type ActionBody, type GameState, type Trade, type TradeAssets } from '@dono-da-rua/game-core';
+import { debtsOf, getPhase, type ActionBody, type GameState, type Trade, type TradeAssets } from '@dono-da-rua/game-core';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { groupColor, spaceIcon } from '../../game/board-style';
 import { whyNot } from '../../game/dry-run';
@@ -22,9 +22,11 @@ interface TradeSheetProps {
   looks: Map<string, PlayerLook>;
   act: (body: ActionBody) => void;
   onClose: () => void;
+  /** Opens "Minhas propriedades", where a debtor can auction a property. */
+  onAuction: () => void;
 }
 
-export function TradeSheet({ state, myId, looks, act, onClose }: TradeSheetProps) {
+export function TradeSheet({ state, myId, looks, act, onClose, onAuction }: TradeSheetProps) {
   const trade = state.trade;
   const [form, setForm] = useState<TradeForm | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +43,7 @@ export function TradeSheet({ state, myId, looks, act, onClose }: TradeSheetProps
   const canPropose = !trade && current?.id === myId && (phase === 'awaitingRoll' || phase === 'awaitingEndTurn');
   const editing = form ?? (canPropose ? EMPTY_FORM : null);
   const countering = form !== null && trade?.to === myId;
+  const inDebt = !trade && phase === 'debt' && debtsOf(state, myId) > 0;
 
   const submit = (f: TradeForm) => {
     if (!f.partner) return setError('Escolha com quem negociar.');
@@ -55,7 +58,9 @@ export function TradeSheet({ state, myId, looks, act, onClose }: TradeSheetProps
   };
 
   let content: ReactNode;
-  if (editing) {
+  if (inDebt) {
+    content = <DebtDeal state={state} myId={myId} looks={looks} act={act} onAuction={onAuction} />;
+  } else if (editing) {
     content = (
       <Composer
         state={state}
@@ -78,7 +83,24 @@ export function TradeSheet({ state, myId, looks, act, onClose }: TradeSheetProps
     content = (
       <div className="flex flex-col gap-3">
         <TradeSummary state={state} trade={trade} myId={myId} looks={looks} />
-        {forMe ? (
+        {forMe && trade.debtRelief !== undefined ? (
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const reason = whyNot(state, myId, { type: 'acceptTrade' });
+                if (reason) setError(reason);
+                else act({ type: 'acceptTrade' });
+              }}
+              className="min-h-11 rounded-xl bg-amber-400 font-bold text-stone-900"
+            >
+              Aceitar
+            </button>
+            <button type="button" onClick={() => act({ type: 'rejectTrade' })} className="min-h-11 rounded-xl bg-red-900 font-semibold">
+              Recusar
+            </button>
+          </div>
+        ) : forMe ? (
           <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
@@ -294,6 +316,23 @@ function TradeSummary({ state, trade, myId, looks }: { state: GameState; trade: 
   const who = (id: string) => (id === myId ? 'Você' : playerName(state, id));
   const from = looks.get(trade.from);
   const to = looks.get(trade.to);
+  if (trade.debtRelief !== undefined) {
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-center">
+          <b style={{ color: from?.color }}>{from?.pawn} {who(trade.from)}</b> deve a <b style={{ color: to?.color }}>{to?.pawn} {who(trade.to)}</b> e
+          propõe um acordo
+        </p>
+        <Assets title={`${who(trade.from)} dá`} state={state} assets={trade.give} />
+        <section className="rounded-xl bg-stone-800 p-3 text-sm">
+          <h3 className="mb-1 font-bold">Em troca, {trade.to === myId ? 'você abate' : `${who(trade.to)} abate`}</h3>
+          <p>
+            💸 {money(trade.debtRelief)} da dívida de {money(debtsOf(state, trade.from))}
+          </p>
+        </section>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-2">
       <p className="text-center">
@@ -323,5 +362,160 @@ function Assets({ title, state, assets }: { title: string; state: GameState; ass
       <h3 className="mb-1 font-bold">{title}</h3>
       {items.length > 0 ? <ul className="flex flex-col gap-1">{items}</ul> : <p className="text-stone-500">Nada</p>}
     </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+/**
+ * A player in debt (REGRAS.md 11.1): offer properties or cards to a creditor for a relief of
+ * their choice, or go auction a property.
+ */
+function DebtDeal({
+  state,
+  myId,
+  looks,
+  act,
+  onAuction,
+}: {
+  state: GameState;
+  myId: string;
+  looks: Map<string, PlayerLook>;
+  act: (body: ActionBody) => void;
+  onAuction: () => void;
+}) {
+  const creditors = [...new Set(state.debts.filter((d) => d.debtor === myId && d.creditor !== null).map((d) => d.creditor as string))];
+  const [creditor, setCreditor] = useState<string | null>(creditors[0] ?? null);
+  const [picked, setPicked] = useState<number[]>([]);
+  const [cards, setCards] = useState(0);
+  const [relief, setRelief] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const me = state.players.find((p) => p.id === myId);
+  const owedTo = (id: string) => state.debts.filter((d) => d.debtor === myId && d.creditor === id).reduce((sum, d) => sum + d.amount, 0);
+  const spaces = tradableSpaces(state, myId);
+  const offeredValue = picked.reduce((sum, i) => {
+    const space = state.ruleset.board.spaces[i];
+    return sum + (space && 'price' in space ? space.price : 0);
+  }, 0);
+
+  const send = () => {
+    if (!creditor) return;
+    const body: ActionBody = {
+      type: 'proposeDebtDeal',
+      to: creditor,
+      properties: picked,
+      jailFreeCards: cards,
+      relief: Number.parseInt(relief, 10) || 0,
+    };
+    const reason = whyNot(state, myId, body);
+    if (reason) return setError(reason);
+    setError(null);
+    act(body);
+  };
+
+  return (
+    <div className="flex flex-col gap-4 text-sm">
+      <p className="text-stone-300">
+        Você deve {money(debtsOf(state, myId))} e tem {money(me?.cash ?? 0)}. Ofereça imóveis a quem você deve para abater parte da dívida, ou
+        leiloe um imóvel para todos.
+      </p>
+      <button type="button" onClick={onAuction} className="min-h-11 rounded-xl bg-stone-700 font-semibold">
+        🔨 Leiloar um imóvel
+      </button>
+
+      {creditors.length === 0 ? (
+        <p className="text-stone-400">Sua dívida é com o banco: não dá para negociar, mas você pode leiloar um imóvel.</p>
+      ) : (
+        <>
+          {creditors.length > 1 && (
+            <div className="flex flex-col gap-2">
+              <span className="font-semibold">Negociar com</span>
+              <div className="flex flex-wrap gap-2">
+                {creditors.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setCreditor(id)}
+                    className={`min-h-10 rounded-full px-3 ${creditor === id ? 'bg-amber-400 font-bold text-stone-900' : 'bg-stone-700'}`}
+                  >
+                    {looks.get(id)?.pawn} {playerName(state, id)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {creditor && (
+            <section className="flex flex-col gap-2 rounded-xl bg-stone-800 p-3">
+              <h3 className="font-bold">
+                Você oferece a {playerName(state, creditor)} (dívida de {money(owedTo(creditor))})
+              </h3>
+              {spaces.length === 0 && <span className="text-stone-500">Sem propriedades para oferecer.</span>}
+              <div className="flex flex-wrap gap-1.5">
+                {spaces.map(({ index, reason }) => {
+                  const space = state.ruleset.board.spaces[index];
+                  if (!space) return null;
+                  const on = picked.includes(index);
+                  return (
+                    <button
+                      key={index}
+                      type="button"
+                      disabled={reason !== null}
+                      title={reason ?? undefined}
+                      onClick={() => {
+                        setPicked(toggle(picked, index));
+                        setError(null);
+                      }}
+                      className={`flex min-h-9 items-center gap-1.5 rounded-lg border-2 px-2 text-left disabled:opacity-35 ${
+                        on ? 'border-amber-400 bg-amber-400/15' : 'border-stone-600'
+                      }`}
+                    >
+                      {space.kind === 'property' ? (
+                        <span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: groupColor(space.group) }} />
+                      ) : (
+                        <span>{spaceIcon(space)}</span>
+                      )}
+                      <span>{space.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {(me?.jailFreeCards.length ?? 0) > 0 && (
+                <label className="flex items-center gap-2">
+                  🃏 Cartas de saída livre:
+                  <select value={cards} onChange={(e) => setCards(Number(e.target.value))} className="min-h-9 rounded-lg bg-stone-900 px-2">
+                    {Array.from({ length: (me?.jailFreeCards.length ?? 0) + 1 }, (_, n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {picked.length > 0 && <span className="text-stone-400">Valor de tabela do que você oferece: {money(offeredValue)}</span>}
+              <label className="flex flex-col gap-1">
+                <span className="font-semibold">Quanto quer abater da dívida?</span>
+                <span className="flex items-center gap-2">
+                  <span className="shrink-0">D$</span>
+                  <input
+                    value={relief}
+                    onChange={(e) => {
+                      setRelief(e.target.value.replace(/\D/g, ''));
+                      setError(null);
+                    }}
+                    inputMode="numeric"
+                    placeholder={`até ${money(owedTo(creditor))}`}
+                    className="min-h-10 min-w-0 flex-1 rounded-lg border-2 border-stone-600 bg-stone-900 px-3 outline-none focus:border-amber-400"
+                  />
+                </span>
+              </label>
+              {error && <p className="text-amber-300">⚠️ {error}</p>}
+              <button type="button" onClick={send} className="min-h-11 rounded-xl bg-amber-400 font-bold text-stone-900">
+                Enviar proposta a {playerName(state, creditor)}
+              </button>
+            </section>
+          )}
+        </>
+      )}
+    </div>
   );
 }
