@@ -1,7 +1,7 @@
 // "Partida" sheet: Hora Extra, the rules of this room and the event log.
 import type { ActionBody, GameEvent, GameState } from '@dono-da-rua/game-core';
 import { money } from '../../game/text';
-import { AUCTION_LIMIT_CHOICES, auctionLimit, autoBuy, autoEndTurn, turnAlert, usePref, type Pref } from '../../game/prefs';
+import { AUCTION_LIMIT_CHOICES, auctionLimit, autoBuy, autoEndTurn, tipsOn, tipsSeen, turnAlert, usePref, type Pref } from '../../game/prefs';
 import { EventText, eventRowClass } from './EventText';
 import { BottomSheet } from '../BottomSheet';
 import { confirmThen } from '../ConfirmDialog';
@@ -126,6 +126,17 @@ function DevicePrefs() {
           ))}
         </select>
       </label>
+      <Toggle pref={tipsOn} label="Mostrar dicas para iniciantes" />
+      <button
+        type="button"
+        onClick={() => {
+          tipsSeen.set([]);
+          tipsOn.set(true);
+        }}
+        className="min-h-10 self-start text-sm text-amber-300 underline"
+      >
+        Ver as dicas de novo
+      </button>
     </section>
   );
 }

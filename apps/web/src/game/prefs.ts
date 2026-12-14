@@ -51,3 +51,8 @@ export const autoBuy = createPref('auto-buy', false);
 /** Pass by itself in auctions once the next bid would go over this (0 = pass in all; null = off). */
 export const auctionLimit = createPref<number | null>('auction-limit', null);
 export const AUCTION_LIMIT_CHOICES: readonly (number | null)[] = [null, 0, 2_000, 5_000, 10_000, 20_000];
+
+/** First-game tips already seen on this device (game/tips.ts). */
+export const tipsSeen = createPref<string[]>('tips-seen', []);
+/** Show first-game tips at all. */
+export const tipsOn = createPref('tips-on', true);

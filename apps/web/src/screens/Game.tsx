@@ -23,6 +23,7 @@ import { useLiveReactions } from '../hooks/useLiveReactions';
 import { useTurnAlert } from '../hooks/useTurnAlert';
 import { useAwaySummary } from '../hooks/useAwaySummary';
 import { AwaySummaryCard } from '../components/game/AwaySummaryCard';
+import { TipBanner } from '../components/game/TipBanner';
 import { AUTO_DECISION_MS, autoDecision } from '../game/auto-decisions';
 import { auctionLimit, autoBuy, usePref } from '../game/prefs';
 import { isTyping, SHORTCUTS, shortcutFor } from '../game/shortcuts';
@@ -146,6 +147,7 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
           }}
         />
         <OvertimeBanner state={state} />
+        <TipBanner state={state} myId={myId} hidden={anim.animating || anim.card !== null} />
         <TakeoverBanner
           state={state}
           myId={myId}
