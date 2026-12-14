@@ -71,3 +71,25 @@ describe('buildSteps', () => {
     expect(moves(steps).at(-1)).toBe(3);
   });
 });
+
+describe('money flights', () => {
+  const opts = { boardSize: 40, jail: 10, reducedMotion: false };
+  it('coins fly from the payer to who receives, or from the bank', () => {
+    const steps = buildSteps(
+      [
+        { type: 'paid', from: 'a', to: 'b', amount: 300, reason: 'rent' },
+        { type: 'received', playerId: 'a', amount: 500, reason: 'card' },
+      ],
+      opts,
+    );
+    expect(steps.filter((s) => s.kind === 'transfer')).toEqual([
+      { kind: 'transfer', from: 'a', to: 'b', amount: 300, ms: 0 },
+      { kind: 'transfer', from: null, to: 'a', amount: 500, ms: 0 },
+    ]);
+  });
+
+  it('no flights with reduced motion', () => {
+    const steps = buildSteps([{ type: 'paid', from: 'a', to: 'b', amount: 300, reason: 'rent' }], { ...opts, reducedMotion: true });
+    expect(steps.some((s) => s.kind === 'transfer')).toBe(false);
+  });
+});

@@ -24,6 +24,7 @@ import { useTurnAlert } from '../hooks/useTurnAlert';
 import { useAwaySummary } from '../hooks/useAwaySummary';
 import { AwaySummaryCard } from '../components/game/AwaySummaryCard';
 import { TipBanner } from '../components/game/TipBanner';
+import { MoneyFlights } from '../components/game/MoneyFlights';
 import { AUTO_DECISION_MS, autoDecision } from '../game/auto-decisions';
 import { auctionLimit, autoBuy, usePref } from '../game/prefs';
 import { isTyping, SHORTCUTS, shortcutFor } from '../game/shortcuts';
@@ -260,6 +261,7 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
       )}
       {sheet === 'log' && <GameInfoSheet state={state} myId={myId} log={view.log} act={act} onClose={() => setSheet(null)} onDownloadRecording={saveRecording} />}
 
+      <MoneyFlights flights={anim.flights} />
       <OvertimeVote state={state} myId={myId} act={act} />
       {away && state.status === 'playing' && <AwaySummaryCard state={state} summary={away} onClose={closeAway} />}
       {!anim.animating && (

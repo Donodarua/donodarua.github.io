@@ -16,6 +16,8 @@ export type AnimStep =
   | { kind: 'move'; playerId: string; to: number; ms: number; sound?: SoundName }
   | { kind: 'card'; playerId: string; deck: DeckKind; cardId: string; ms: number }
   | { kind: 'money'; playerId: string; amount: number; ms: number }
+  /** Coins flying from one player to another; null = the bank. */
+  | { kind: 'transfer'; from: string | null; to: string | null; amount: number; ms: number }
   | { kind: 'sound'; sound: SoundName; ms: number };
 
 export interface BuildOptions {
@@ -55,11 +57,13 @@ export function buildSteps(events: GameEvent[], options: BuildOptions): AnimStep
       case 'paid':
         steps.push({ kind: 'money', playerId: event.from, amount: -event.amount, ms: 0 });
         if (event.to !== null) steps.push({ kind: 'money', playerId: event.to, amount: event.amount, ms: 0 });
+        if (!reducedMotion) steps.push({ kind: 'transfer', from: event.from, to: event.to, amount: event.amount, ms: 0 });
         steps.push({ kind: 'sound', sound: 'pay', ms: 0 });
         break;
       case 'received':
       case 'passedStart':
         steps.push({ kind: 'money', playerId: event.playerId, amount: event.amount, ms: 0 });
+        if (!reducedMotion) steps.push({ kind: 'transfer', from: null, to: event.playerId, amount: event.amount, ms: 0 });
         steps.push({ kind: 'sound', sound: 'coin', ms: 0 });
         break;
       case 'auctionEnded':

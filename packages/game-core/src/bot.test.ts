@@ -471,3 +471,10 @@ describe('bots as creditors in a debt deal', () => {
     expect(decide(owing(() => 200), 'beto', 'easy')).toEqual({ type: 'rejectTrade' });
   });
 });
+
+describe('bots value companies by their rent', () => {
+  it('a company is worth clearly more than its table price (rent of D$ 500 per dice point)', () => {
+    const state = newGame();
+    expect(botValueOf(state, 'ana', 12)).toBeGreaterThan(1_500 * 1.5);
+  });
+});

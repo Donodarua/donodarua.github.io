@@ -28,6 +28,7 @@ export function PlayersBar({ state, myId, looks, pops, reactions, onPick }: Play
             key={player.id}
             type="button"
             onClick={() => onPick(player.id)}
+            data-player-chip={player.id}
             className={`relative flex min-w-[7.5rem] shrink-0 items-center gap-2 rounded-xl px-2 py-1.5 text-left ${
               isCurrent ? 'bg-stone-700 ring-2 ring-amber-400' : 'bg-stone-800'
             } ${player.bankrupt ? 'opacity-40' : ''}`}

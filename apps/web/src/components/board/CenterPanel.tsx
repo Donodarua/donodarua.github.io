@@ -181,6 +181,7 @@ export function CenterPanel({ state, myId, looks, anim, act, openSheet, paused }
   return (
     <div
       data-no-zoom
+      data-bank-anchor
       className="flex max-w-[66cqw] min-w-[52cqw] flex-col items-center gap-[2cqw] rounded-[3cqw] bg-[#120e20]/80 px-[4cqw] py-[3cqw] text-center shadow-xl ring-1 ring-white/10"
     >
       <span className="font-['Bungee'] text-[3.2cqw] tracking-wide text-amber-300 drop-shadow">Dono da Rua</span>
@@ -279,6 +280,7 @@ function CardReveal({
     <button
       type="button"
       data-no-zoom
+      data-bank-anchor
       onClick={onClose}
       className={`animate-card-in flex w-[62cqw] flex-col items-center gap-[2cqw] rounded-[3cqw] border-[0.8cqw] p-[4cqw] text-center shadow-2xl ${
         luck ? 'border-amber-300 bg-amber-100 text-amber-950' : 'border-violet-300 bg-violet-100 text-violet-950'

@@ -150,8 +150,26 @@ export function positionValue(state: GameState, owners: Owners, playerId: Player
     total += sum * factor;
   }
   total += transit * (1 + 0.25 * Math.max(0, transitCount - 1));
-  total += utility * (utilityCount >= 2 ? 1.3 : 1);
+  total += utility * utilityFactor(state, utilityCount);
   return Math.round(total);
+}
+
+/** Average total of two dice: what a company charges per landing, on average. */
+const AVERAGE_DICE = 7;
+
+/**
+ * Companies charge the dice total times a multiplier (REGRAS.md A.4), so they are worth more
+ * than their table price when the multiplier is high: the expected rent, compared with the
+ * price, raises the value (capped so a company never outweighs a color group).
+ */
+function utilityFactor(state: GameState, count: number): number {
+  if (count === 0) return 1;
+  const table = state.ruleset.board.utilityMultipliers;
+  const multiplier = table[Math.min(count, table.length) - 1] ?? 0;
+  const price = state.ruleset.board.spaces.find((s) => s.kind === 'utility');
+  const priceValue = price && 'price' in price ? price.price : 1;
+  const expected = (AVERAGE_DICE * multiplier) / priceValue;
+  return Math.min(1.8, 1 + expected * 0.3) * (count >= 2 ? 1.15 : 1);
 }
 
 /** What owning `space` (instead of nobody owning it) is worth to `playerId`. */
@@ -196,7 +214,11 @@ function worstRent(state: GameState, me: PlayerId): number {
       ).length;
       rent = state.ruleset.board.transitRents[count - 1] ?? 0;
     } else {
-      rent = 10 * 12;
+      const table = state.ruleset.board.utilityMultipliers;
+      const count = state.properties.filter(
+        (p, i) => p?.owner === prop.owner && ownable(state, i)?.kind === 'utility',
+      ).length;
+      rent = AVERAGE_DICE * (table[Math.min(count, table.length) - 1] ?? 0);
     }
     worst = Math.max(worst, rent);
   });

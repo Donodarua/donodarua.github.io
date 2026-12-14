@@ -12,6 +12,13 @@ export interface MoneyPop {
   amount: number;
 }
 
+export interface MoneyFlight {
+  key: number;
+  from: string | null;
+  to: string | null;
+  amount: number;
+}
+
 export interface ShownCard {
   key: number;
   playerId: string;
@@ -24,12 +31,14 @@ export interface AnimatedView {
   dice: { values: [number, number]; rolling: boolean; playerId: string } | null;
   card: ShownCard | null;
   pops: MoneyPop[];
+  flights: MoneyFlight[];
   animating: boolean;
   dismissCard: () => void;
 }
 
 const CARD_MS = 4500;
 const POP_MS = 1500;
+export const FLIGHT_MS = 900;
 
 function realPositions(state: GameState | null): Record<string, number> {
   return Object.fromEntries((state?.players ?? []).map((p) => [p.id, p.position]));
@@ -45,6 +54,7 @@ export function useAnimatedGame(view: Pick<SessionView, 'game' | 'log' | 'logSeq
   const [dice, setDice] = useState<AnimatedView['dice']>(null);
   const [card, setCard] = useState<ShownCard | null>(null);
   const [pops, setPops] = useState<MoneyPop[]>([]);
+  const [flights, setFlights] = useState<MoneyFlight[]>([]);
   const [animating, setAnimating] = useState(false);
   const seenSeq = useRef<number | null>(null);
   const run = useRef(0);
@@ -124,6 +134,12 @@ export function useAnimatedGame(view: Pick<SessionView, 'game' | 'log' | 'logSeq
           window.setTimeout(() => setPops((list) => list.filter((p) => p.key !== pop.key)), POP_MS);
           break;
         }
+        case 'transfer': {
+          const flight = { key: ++keys.current, from: step.from, to: step.to, amount: step.amount };
+          setFlights((list) => [...list, flight]);
+          window.setTimeout(() => setFlights((list) => list.filter((f) => f.key !== flight.key)), FLIGHT_MS + 100);
+          break;
+        }
         case 'sound':
           playSound(step.sound);
           break;
@@ -137,5 +153,5 @@ export function useAnimatedGame(view: Pick<SessionView, 'game' | 'log' | 'logSeq
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  return { positions, dice, card, pops, animating, dismissCard: () => setCard(null) };
+  return { positions, dice, card, pops, flights, animating, dismissCard: () => setCard(null) };
 }
