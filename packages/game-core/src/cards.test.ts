@@ -27,7 +27,7 @@ describe('cards', () => {
   it('the used card goes to the bottom of the deck', () => {
     const { state } = drawLuck('luck-01');
     expect(state.decks.luck.at(-1)).toBe('luck-01');
-    expect(state.decks.luck).toHaveLength(16);
+    expect(state.decks.luck).toHaveLength(19);
   });
 
   it('receive from each player', () => {

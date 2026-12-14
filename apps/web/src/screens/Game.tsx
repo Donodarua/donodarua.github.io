@@ -9,7 +9,7 @@ import { AuctionSheet } from '../components/game/AuctionSheet';
 import { EventFeed } from '../components/game/EventFeed';
 import { GameInfoSheet } from '../components/game/GameInfoSheet';
 import { GameOver } from '../components/game/GameOver';
-import { OvertimeBanner, OvertimeVote } from '../components/game/Overtime';
+import { CityEventBanner, OvertimeBanner, OvertimeVote } from '../components/game/Overtime';
 import { PlayersBar } from '../components/game/PlayersBar';
 import { TakeoverBanner } from '../components/game/TakeoverBanner';
 import { PropertiesSheet } from '../components/game/PropertiesSheet';
@@ -147,6 +147,7 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
           }}
         />
         <OvertimeBanner state={state} />
+        <CityEventBanner state={state} />
         <TipBanner state={state} myId={myId} hidden={anim.animating || anim.card !== null} />
         <TakeoverBanner
           state={state}

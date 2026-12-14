@@ -16,6 +16,7 @@ import {
   startAuction,
   unmortgage,
 } from './property';
+import { chooseCard } from './movement';
 import { rollDie } from './rng';
 import { acceptTrade, cancelTrade, counterTrade, proposeDebtDeal, proposeTrade, rejectTrade } from './trade';
 import { advanceTurn, endTurn, finishGame, payJailFine, roll, useJailCard } from './turn';
@@ -102,6 +103,8 @@ function dispatch(ctx: Ctx, action: Action): void {
       return proposeOvertime(ctx, actor);
     case 'voteOvertime':
       return voteOvertime(ctx, actor, action.accept);
+    case 'chooseCard':
+      return chooseCard(ctx, actor, action.option);
     default: {
       const unknown: never = action;
       throw new RuleError('UNKNOWN_ACTION', `Ação desconhecida: ${(unknown as { type: string }).type}`);

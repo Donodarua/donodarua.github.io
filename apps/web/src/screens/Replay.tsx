@@ -3,6 +3,7 @@ import { replayGame, ReplayError, type GameEvent, type ReplayStep } from '@dono-
 import { useEffect, useMemo, useState } from 'react';
 import { Board } from '../components/board/Board';
 import { EventText, eventRowClass } from '../components/game/EventText';
+import { CityEventBanner } from '../components/game/Overtime';
 import { PlayersBar } from '../components/game/PlayersBar';
 import { Retrospective } from '../components/game/Retrospective';
 import { playerLooks } from '../game/players';
@@ -108,6 +109,7 @@ export function Replay({ recording, onClose }: ReplayProps) {
         </button>
       </header>
       {replay.error && <p className="rounded-xl bg-red-950 p-3 text-sm text-red-200">⚠️ {replay.error}</p>}
+      <CityEventBanner state={state} />
       <PlayersBar state={state} myId="" looks={looks} pops={anim.pops} reactions={[]} onPick={() => undefined} />
       <Board state={state} looks={looks} positions={anim.positions} onSpaceTap={() => undefined} reserve={200}>
         <div className="flex h-full flex-col items-center justify-center gap-1 p-2 text-center text-sm">

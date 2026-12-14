@@ -181,6 +181,7 @@ export function getPhase(state: GameState): Phase {
   if (state.auction) return 'auction';
   if (state.trade) return 'trade';
   if (state.debts.length > 0) return 'debt';
+  if (state.pendingCard) return 'cardChoice';
   if (state.pendingBuy !== null) return 'buyDecision';
   if (!state.turn.hasRolled || state.turn.canRollAgain) return 'awaitingRoll';
   return 'awaitingEndTurn';

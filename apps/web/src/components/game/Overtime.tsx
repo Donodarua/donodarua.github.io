@@ -1,6 +1,6 @@
 // Hora Extra: a banner while it is on, and a vote dialog while it is being decided.
 import type { ActionBody, GameState } from '@dono-da-rua/game-core';
-import { playerName } from '../../game/text';
+import { cityEventText, cityEventTitle, playerName } from '../../game/text';
 
 export function OvertimeBanner({ state }: { state: GameState }) {
   const ot = state.overtime;
@@ -9,6 +9,17 @@ export function OvertimeBanner({ state }: { state: GameState }) {
   return (
     <p className="rounded-xl bg-red-950 px-3 py-2 text-center text-sm font-semibold text-red-200">
       ⏱️ Hora Extra: prejuízos ×{state.config.overtime.multiplier} · {left === 1 ? 'última rodada' : `faltam ${left} rodadas`}
+    </p>
+  );
+}
+
+/** The city event going on now (house rule, REGRAS.md 18). */
+export function CityEventBanner({ state }: { state: GameState }) {
+  const running = state.cityEvent;
+  if (!running || state.status !== 'playing') return null;
+  return (
+    <p className="rounded-xl bg-indigo-950 px-3 py-2 text-center text-sm text-indigo-100 ring-1 ring-indigo-800">
+      🏙️ <b>{cityEventTitle(running.event)}</b>: {cityEventText(running.event)}
     </p>
   );
 }

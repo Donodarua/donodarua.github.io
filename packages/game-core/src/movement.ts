@@ -12,14 +12,21 @@ import {
   jailIndex,
   ownedSpaces,
   ownsWholeGroup,
+  RuleError,
   type Ctx,
 } from './helpers';
+import { cityRentMultiplier, cityStartMultiplier, cityTaxWaived } from './city';
+import { requireCurrent, requirePhase } from './guards';
 import { DEFAULT_CONFIG } from './config';
 import { charge, credit } from './money';
 import type { CardDefinition, CardEffect, DeckKind, GameState, PlayerId } from './types';
 
 /** Rent owed by someone landing on `index`. 0 if unowned or mortgaged. */
 export function rentFor(state: GameState, index: number, diceTotal: number): number {
+  return baseRentFor(state, index, diceTotal) * cityRentMultiplier(state, index);
+}
+
+function baseRentFor(state: GameState, index: number, diceTotal: number): number {
   const space = getOwnable(state, index);
   const prop = getProp(state, index);
   if (prop.owner === null || prop.mortgaged) return 0;
@@ -54,7 +61,8 @@ export function moveSteps(ctx: Ctx, playerId: PlayerId, steps: number): void {
 
   if (steps > 0 && from + steps >= size) {
     const exact = to === 0;
-    const pass = state.config.passStartAmount * (exact && state.config.houseRules.doubleOnExactStart ? 2 : 1);
+    const pass =
+      state.config.passStartAmount * (exact && state.config.houseRules.doubleOnExactStart ? 2 : 1) * cityStartMultiplier(state);
     // Games saved before the bonus existed get the default.
     const bonus = exact ? (state.config.exactStartBonus ?? DEFAULT_CONFIG.exactStartBonus) : 0;
     credit(ctx, playerId, pass + bonus);
@@ -123,6 +131,8 @@ export function resolveLanding(ctx: Ctx, playerId: PlayerId): void {
       sendToJail(ctx, playerId);
       return;
     case 'tax':
+      // Tax holiday (city event, REGRAS.md 18): nothing to pay.
+      if (cityTaxWaived(state)) return;
       charge(ctx, playerId, null, space.amount, 'tax', { penalty: true });
       return;
     case 'card':
@@ -176,7 +186,41 @@ export function drawCard(ctx: Ctx, playerId: PlayerId, deck: DeckKind): void {
     return;
   }
   state.decks[deck].push(cardId);
+  if (card.effect.type === 'choice') {
+    // The turn waits for the player to choose (chooseCard).
+    state.pendingCard = { playerId, cardId };
+    return;
+  }
   applyCardEffect(ctx, playerId, card.effect);
+}
+
+/** The player picks an option of the card that is waiting for a choice. */
+export function chooseCard(ctx: Ctx, actorId: PlayerId, option: 0 | 1): void {
+  const state = ctx.state;
+  requireCurrent(state, actorId);
+  requirePhase(state, 'cardChoice');
+  const pending = state.pendingCard;
+  if (!pending || pending.playerId !== actorId) throw new RuleError('WRONG_PHASE', 'Não há carta para escolher.');
+  if (option !== 0 && option !== 1) throw new RuleError('BAD_OPTION', 'Escolha uma das opções da carta.');
+  const { card } = findCard(state, pending.cardId);
+  if (card.effect.type !== 'choice') throw new Error('Pending card without a choice');
+  state.pendingCard = null;
+  emit(ctx, { type: 'cardChoice', playerId: actorId, cardId: pending.cardId, option });
+  applyCardEffect(ctx, actorId, card.effect.options[option].effect);
+}
+
+/** The nearest living player ahead on the board (not on the same space), or null. */
+export function nearestAhead(state: GameState, playerId: PlayerId): PlayerId | null {
+  const size = boardSize(state);
+  const from = findPlayer(state, playerId).position;
+  let best: { id: PlayerId; distance: number } | null = null;
+  for (const other of alivePlayers(state)) {
+    if (other.id === playerId) continue;
+    const distance = (((other.position - from) % size) + size) % size;
+    if (distance === 0) continue;
+    if (!best || distance < best.distance) best = { id: other.id, distance };
+  }
+  return best?.id ?? null;
 }
 
 function applyCardEffect(ctx: Ctx, playerId: PlayerId, effect: CardEffect): void {
@@ -227,6 +271,32 @@ function applyCardEffect(ctx: Ctx, playerId: PlayerId, effect: CardEffect): void
       }
       const total = houses * effect.perHouse + hotels * effect.perHotel;
       charge(ctx, playerId, null, total, 'card', { penalty: true });
+      return;
+    }
+    case 'choice':
+      // Never nested: a choice card waits in drawCard.
+      return;
+    case 'collectFromAhead': {
+      const ahead = nearestAhead(state, playerId);
+      if (ahead) charge(ctx, ahead, playerId, effect.amount, 'card', { penalty: false });
+      return;
+    }
+    case 'payToAhead': {
+      const ahead = nearestAhead(state, playerId);
+      if (ahead) charge(ctx, playerId, ahead, effect.amount, 'card', { penalty: true });
+      return;
+    }
+    case 'receivePerProperty': {
+      const total = ownedSpaces(state, playerId).length * effect.amount;
+      if (total > 0) {
+        credit(ctx, playerId, total);
+        emit(ctx, { type: 'received', playerId, amount: total, reason: 'card' });
+      }
+      return;
+    }
+    case 'payPerProperty': {
+      const total = ownedSpaces(state, playerId).length * effect.amount;
+      if (total > 0) charge(ctx, playerId, null, total, 'card', { penalty: true });
       return;
     }
   }

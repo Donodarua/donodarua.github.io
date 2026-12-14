@@ -57,6 +57,7 @@ function NumberField({
 }
 
 const HOUSE_RULES: { key: Exclude<keyof HouseRules, 'shortModeRounds'>; label: string }[] = [
+  { key: 'cityEvents', label: 'Eventos da cidade a cada 4 rodadas (festival, greve, apagão...)' },
   { key: 'freeParkingJackpot', label: 'Parada Livre acumula impostos e multas' },
   { key: 'doubleOnExactStart', label: 'Dobro ao parar exatamente na Largada' },
   { key: 'noRentWhileOwnerJailed', label: 'Sem aluguel enquanto o dono está preso' },
@@ -119,7 +120,7 @@ export function RoomSettings({ config, canEdit, onChange }: RoomSettingsProps) {
             <Toggle
               key={key}
               label={label}
-              checked={rules[key]}
+              checked={rules[key] === true}
               disabled={disabled}
               onChange={(value) => onChange({ houseRules: { [key]: value } })}
             />

@@ -121,6 +121,7 @@ Escala de valores: os valores clássicos foram divididos por 100 (ex.: 1.500.000
 - [ ] Receber o dobro ao parar exatamente na Largada
 - [ ] Sem aluguel enquanto o dono está preso
 - [ ] Modo curto (limite de rodadas)
+- [ ] Eventos da cidade (seção 18)
 
 Além dessas regras, o anfitrião ajusta na criação da sala: o dinheiro inicial (padrão 15.000) e a Hora Extra (seção 14).
 
@@ -157,6 +158,19 @@ Pontos que as seções acima não definiam. O motor segue o jogo clássico. Conf
 - **Empate no patrimônio** (Hora Extra ou modo curto): a vitória é dividida.
 - **Parada Livre com acumulado:** recebe impostos, multas, cartas de pagar e fiança.
 - **Ordem dos jogadores:** a da sala. A tela de criação da sala pode sorteá-la.
+
+---
+
+## 18. Eventos da cidade (regra da casa, adicionada em 2026-12-14)
+- Desligada por padrão. O anfitrião liga no menu da sala.
+- No começo de toda rodada múltipla de 4 (rodada 4, 8, 12...), um evento é sorteado e vale até o começo da rodada seguinte.
+- Eventos (sorteados com o mesmo gerador dos dados, então a gravação da partida reproduz tudo):
+  - **Festival no bairro:** um grupo de cor sorteado cobra aluguel em dobro.
+  - **Greve do metrô:** as estações não cobram aluguel.
+  - **Apagão na cidade:** as companhias não cobram aluguel.
+  - **Feriado de impostos:** as casas de imposto não cobram nada.
+  - **Mês do 13º:** passar pela Largada paga o dobro (o bônus de parar nela não dobra).
+- O evento aparece numa faixa acima do tabuleiro e nos acontecimentos.
 
 ---
 
@@ -248,7 +262,7 @@ A hipoteca de qualquer imóvel rende 50% do preço (seção 6).
 
 ## Anexo B. Cartas
 
-### B.1 Sorte (16 cartas)
+### B.1 Sorte (19 cartas)
 | # | Texto | Efeito |
 |---|---|---|
 | 1 | Você achou uma nota esquecida no bolso da jaqueta. | Receba 500 |
@@ -267,8 +281,11 @@ A hipoteca de qualquer imóvel rende 50% do preço (seção 6).
 | 14 | Você ganhou o prêmio de vizinho nota 10. | Receba 1.000 |
 | 15 | O dinheiro de volta das compras do mês caiu na conta. | Receba 300 |
 | 16 | Seu bolo de fubá ganhou o concurso do bairro. | Receba 800 |
+| 17 | Um vizinho te ofereceu carona de patinete. | Escolha: avance 2 casas ou receba 300 |
+| 18 | Você virou síndico do prédio! | Cobre 300 do jogador mais perto, à sua frente |
+| 19 | Sua rua ganhou ciclovia nova e os imóveis valorizaram. | Receba 100 por imóvel que tiver |
 
-### B.2 Revés (16 cartas)
+### B.2 Revés (19 cartas)
 | # | Texto | Efeito |
 |---|---|---|
 | 1 | Multa por estacionar na calçada. | Pague 300 |
@@ -287,5 +304,13 @@ A hipoteca de qualquer imóvel rende 50% do preço (seção 6).
 | 14 | Três assinaturas de streaming que você nem usa. | Pague 300 |
 | 15 | O pneu da bicicleta furou. | Pague 150 |
 | 16 | A mensalidade da academia que você nunca frequenta. | Pague 400 |
+| 17 | O guarda te parou na blitz. | Escolha: pague 500 ou volte 3 casas |
+| 18 | Você bateu no carro da frente. | Pague 300 ao jogador mais perto, à sua frente |
+| 19 | Chegou o carnê do imposto dos imóveis. | Pague 100 por imóvel que tiver |
 
-Tipos de efeito usados pelo motor: receber, pagar, receber de cada jogador, pagar a cada jogador, avançar até uma casa, avançar até o metrô mais próximo, andar N casas (para frente ou para trás), ir para a prisão, saída livre da prisão, pagar por casa e por hotel.
+Tipos de efeito usados pelo motor: receber, pagar, receber de cada jogador, pagar a cada jogador, avançar até uma casa, avançar até o metrô mais próximo, andar N casas (para frente ou para trás), ir para a prisão, saída livre da prisão, pagar por casa e por hotel, escolher entre duas opções, cobrar do (ou pagar ao) jogador mais perto à frente, receber ou pagar por imóvel.
+
+Cartas adicionadas em 2026-12-14 (Sorte 17–19 e Revés 17–19):
+- **Carta de escolha:** a vez para até o jogador escolher uma das duas opções. Os bots escolhem a que custa menos, olhando onde a casa de destino cai (prisão, imposto, aluguel de outro jogador).
+- **Jogador mais perto, à sua frente:** o jogador vivo mais próximo no sentido do movimento. Quem está na mesma casa não conta. Se não houver ninguém, nada acontece.
+- **Por imóvel:** conta todos os imóveis do jogador (propriedades, estações e companhias), hipotecados ou não.

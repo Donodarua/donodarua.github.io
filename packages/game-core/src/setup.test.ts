@@ -36,11 +36,11 @@ describe('board data (REGRAS.md, Anexo A)', () => {
     }
   });
 
-  it('has 16 cards per deck, with card destinations pointing to the right spaces', () => {
-    expect(CLASSIC_DECKS.luck).toHaveLength(16);
-    expect(CLASSIC_DECKS.setback).toHaveLength(16);
+  it('has 19 cards per deck, with card destinations pointing to the right spaces', () => {
+    expect(CLASSIC_DECKS.luck).toHaveLength(19);
+    expect(CLASSIC_DECKS.setback).toHaveLength(19);
     const all = [...CLASSIC_DECKS.luck, ...CLASSIC_DECKS.setback];
-    expect(new Set(all.map((c) => c.id)).size).toBe(32);
+    expect(new Set(all.map((c) => c.id)).size).toBe(38);
     const destinations = all.flatMap((c) => (c.effect.type === 'advanceTo' ? [c.effect.space] : []));
     expect(destinations.map((i) => spaces[i]?.name)).toEqual([
       'Largada',

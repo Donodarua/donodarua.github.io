@@ -10,6 +10,7 @@ import {
   RuleError,
   type Ctx,
 } from './helpers';
+import { startRoundCityEvent } from './city';
 import { charge } from './money';
 import { leaveJail, moveSteps, returnCardToDeck, sendToJail } from './movement';
 import type { EndReason, PlayerId } from './types';
@@ -108,11 +109,14 @@ export function advanceTurn(ctx: Ctx): void {
       break;
     }
   }
-  if (next <= from) state.round += 1;
+  const newRound = next <= from;
+  if (newRound) state.round += 1;
   state.currentPlayer = next;
   state.turn = { hasRolled: false, canRollAgain: false, doublesInRow: 0, lastDiceTotal: 0 };
   state.pendingBuy = null;
+  state.pendingCard = null;
   emit(ctx, { type: 'turnStarted', playerId: currentPlayer(state).id, round: state.round });
+  if (newRound) startRoundCityEvent(ctx);
   checkRoundLimits(ctx);
 }
 

@@ -3,6 +3,7 @@
 // so a bot can never break a rule.
 import { JAIL_TURNS_BEFORE_FINE, MAX_LEVEL } from './config';
 import { applyAction } from './engine';
+import { rentFor } from './movement';
 import {
   alivePlayers,
   buildingSaleValue,
@@ -16,7 +17,7 @@ import {
   penaltyMultiplier,
   unmortgageCost,
 } from './helpers';
-import type { Action, ActionBody, GameState, OwnableSpace, Player, PlayerId, TradeAssets } from './types';
+import type { Action, ActionBody, CardEffect, GameState, OwnableSpace, Player, PlayerId, TradeAssets } from './types';
 
 export type BotLevel = 'easy' | 'medium' | 'hard';
 export const BOT_LEVELS: readonly BotLevel[] = ['easy', 'medium', 'hard'];
@@ -258,6 +259,8 @@ function plan(state: GameState, me: Player, options: BotOptions): ActionBody[] {
       return planTradeAnswer(state, me, options.level, rand);
     case 'buyDecision':
       return [planBuy(state, me, options.level, rand)];
+    case 'cardChoice':
+      return [{ type: 'chooseCard', option: planCardChoice(state, me) }];
     case 'awaitingRoll':
     case 'awaitingEndTurn':
       return planTurn(state, me, options);
@@ -277,9 +280,48 @@ function fallbacks(state: GameState, me: Player): ActionBody[] {
       return [{ type: 'rejectTrade' }];
     case 'buyDecision':
       return [{ type: 'declineBuy' }, { type: 'buy' }];
+    case 'cardChoice':
+      return [{ type: 'chooseCard', option: 0 }, { type: 'chooseCard', option: 1 }];
     default:
       return [{ type: 'roll' }, { type: 'endTurn' }];
   }
+}
+
+// --- Card choices -------------------------------------------------------------
+
+/** Rough value of a card effect for the bot: money now, moving counts as nothing. */
+function effectValue(state: GameState, me: Player, effect: CardEffect): number {
+  switch (effect.type) {
+    case 'receive':
+      return effect.amount;
+    case 'pay':
+      return me.cash >= effect.amount * penaltyMultiplier(state) ? -effect.amount : -Infinity;
+    case 'moveBy': {
+      // Look where the move lands: jail, a tax or someone else's rent cost money.
+      const size = state.ruleset.board.spaces.length;
+      const to = (((me.position + effect.steps) % size) + size) % size;
+      const space = state.ruleset.board.spaces[to];
+      if (!space) return 0;
+      if (space.kind === 'goToJail' || space.kind === 'jail') return -state.config.jailFine * 3;
+      if (space.kind === 'tax') return -space.amount * penaltyMultiplier(state);
+      const prop = state.properties[to];
+      if (prop?.owner && prop.owner !== me.id && !prop.mortgaged) {
+        return -rentFor(state, to, state.turn.lastDiceTotal) * penaltyMultiplier(state);
+      }
+      return 0;
+    }
+    default:
+      return 0;
+  }
+}
+
+/** Picks the option of a choice card worth the most (money now beats moving). */
+function planCardChoice(state: GameState, me: Player): 0 | 1 {
+  const pending = state.pendingCard;
+  const card = pending ? [...state.ruleset.decks.luck, ...state.ruleset.decks.setback].find((c) => c.id === pending.cardId) : undefined;
+  if (!card || card.effect.type !== 'choice') return 0;
+  const [a, b] = card.effect.options;
+  return effectValue(state, me, b.effect) > effectValue(state, me, a.effect) ? 1 : 0;
 }
 
 // --- Debts ------------------------------------------------------------------

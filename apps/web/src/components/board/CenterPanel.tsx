@@ -122,6 +122,21 @@ export function CenterPanel({ state, myId, looks, anim, act, openSheet, paused }
       }
       break;
     }
+    case 'cardChoice': {
+      const pending = state.pendingCard;
+      const card = pending ? [...state.ruleset.decks.luck, ...state.ruleset.decks.setback].find((c) => c.id === pending.cardId) : undefined;
+      status = !ready ? '...' : myTurn ? (card?.text ?? 'Escolha uma opção da carta.') : `${name(current?.id ?? null)} está escolhendo uma opção da carta`;
+      if (myTurn && ready && card?.effect.type === 'choice') {
+        card.effect.options.forEach((option, i) =>
+          buttons.push(
+            <Big key={`choice-${i}`} tone={i === 0 ? 'primary' : 'default'} onClick={() => act({ type: 'chooseCard', option: i as 0 | 1 })}>
+              {option.label}
+            </Big>,
+          ),
+        );
+      }
+      break;
+    }
     case 'buyDecision': {
       const index = state.pendingBuy ?? 0;
       const space = state.ruleset.board.spaces[index];

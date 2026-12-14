@@ -18,6 +18,7 @@ export const DEFAULT_CONFIG: GameConfig = {
     doubleOnExactStart: false,
     noRentWhileOwnerJailed: false,
     shortModeRounds: null,
+    cityEvents: false,
   },
   overtime: {
     enabled: true,

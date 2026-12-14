@@ -1,5 +1,6 @@
 // Portuguese text for game events and phases.
-import type { EndReason, GameEvent, GameState, Phase, TradeAssets } from '@dono-da-rua/game-core';
+import type { CityEvent, EndReason, GameEvent, GameState, Phase, TradeAssets } from '@dono-da-rua/game-core';
+import { GROUP_LABELS } from './board-style';
 
 export const money = (value: number) => `D$ ${value.toLocaleString('pt-BR')}`;
 
@@ -17,6 +18,7 @@ export const PHASE_LABEL: Record<Phase, string> = {
   debt: 'Acertando dívidas',
   auction: 'Leilão',
   trade: 'Negociação',
+  cardChoice: 'Escolhendo a opção da carta',
   buyDecision: 'Decidindo a compra',
   awaitingRoll: 'Hora de rolar os dados',
   awaitingEndTurn: 'Fim da vez',
@@ -136,6 +138,47 @@ export function describeEventParts(state: GameState, event: GameEvent): EventPar
       return ['A Hora Extra foi recusada.'];
     case 'gameOver':
       return ['Fim de jogo! Vitória de ', gain(event.winners.map(name).join(' e ')), '.'];
+    case 'cardChoice': {
+      const card = [...state.ruleset.decks.luck, ...state.ruleset.decks.setback].find((c) => c.id === event.cardId);
+      const label = card?.effect.type === 'choice' ? card.effect.options[event.option].label : `opção ${event.option + 1}`;
+      return [`${name(event.playerId)} escolheu: ${label.toLowerCase()}.`];
+    }
+    case 'cityEventStarted':
+      return [`Evento da cidade — ${cityEventTitle(event.event)}: ${cityEventText(event.event)}`];
+    case 'cityEventEnded':
+      return [`Acabou o evento da cidade: ${cityEventTitle(event.event)}.`];
+  }
+}
+
+/** Short name of a city event (REGRAS.md 18). */
+export function cityEventTitle(event: CityEvent): string {
+  switch (event.id) {
+    case 'festival':
+      return 'Festival no bairro';
+    case 'metroStrike':
+      return 'Greve do metrô';
+    case 'blackout':
+      return 'Apagão na cidade';
+    case 'taxHoliday':
+      return 'Feriado de impostos';
+    case 'bonus':
+      return 'Mês do 13º';
+  }
+}
+
+/** What the city event changes, until the next round. */
+export function cityEventText(event: CityEvent): string {
+  switch (event.id) {
+    case 'festival':
+      return `aluguel em dobro no grupo ${GROUP_LABELS[event.group] ?? event.group} até a próxima rodada.`;
+    case 'metroStrike':
+      return 'as estações de metrô não cobram aluguel até a próxima rodada.';
+    case 'blackout':
+      return 'as companhias não cobram aluguel até a próxima rodada.';
+    case 'taxHoliday':
+      return 'as casas de imposto não cobram nada até a próxima rodada.';
+    case 'bonus':
+      return 'passar pela Largada paga o dobro até a próxima rodada.';
   }
 }
 

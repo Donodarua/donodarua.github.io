@@ -18,6 +18,19 @@ const luck: CardDefinition[] = [
   { id: 'luck-14', text: 'Você ganhou o prêmio de vizinho nota 10. Receba 1.000.', effect: { type: 'receive', amount: 1_000 } },
   { id: 'luck-15', text: 'O dinheiro de volta das compras do mês caiu na conta. Receba 300.', effect: { type: 'receive', amount: 300 } },
   { id: 'luck-16', text: 'Seu bolo de fubá ganhou o concurso do bairro. Receba 800.', effect: { type: 'receive', amount: 800 } },
+  {
+    id: 'luck-17',
+    text: 'Um vizinho te ofereceu carona de patinete. Escolha: avance 2 casas ou receba 300 pela gentileza de recusar.',
+    effect: {
+      type: 'choice',
+      options: [
+        { label: 'Avançar 2 casas', effect: { type: 'moveBy', steps: 2 } },
+        { label: 'Receber 300', effect: { type: 'receive', amount: 300 } },
+      ],
+    },
+  },
+  { id: 'luck-18', text: 'Você virou síndico do prédio! Cobre 300 do jogador mais perto, à sua frente.', effect: { type: 'collectFromAhead', amount: 300 } },
+  { id: 'luck-19', text: 'Sua rua ganhou ciclovia nova e os imóveis valorizaram. Receba 100 por imóvel que você tiver.', effect: { type: 'receivePerProperty', amount: 100 } },
 ];
 
 const setback: CardDefinition[] = [
@@ -37,6 +50,19 @@ const setback: CardDefinition[] = [
   { id: 'setback-14', text: 'Três assinaturas de streaming que você nem usa. Pague 300.', effect: { type: 'pay', amount: 300 } },
   { id: 'setback-15', text: 'O pneu da bicicleta furou. Pague 150.', effect: { type: 'pay', amount: 150 } },
   { id: 'setback-16', text: 'A mensalidade da academia que você nunca frequenta. Pague 400.', effect: { type: 'pay', amount: 400 } },
+  {
+    id: 'setback-17',
+    text: 'O guarda te parou na blitz. Escolha: pague 500 de multa ou volte 3 casas para buscar o documento.',
+    effect: {
+      type: 'choice',
+      options: [
+        { label: 'Pagar 500', effect: { type: 'pay', amount: 500 } },
+        { label: 'Voltar 3 casas', effect: { type: 'moveBy', steps: -3 } },
+      ],
+    },
+  },
+  { id: 'setback-18', text: 'Você bateu no carro da frente. Pague 300 ao jogador mais perto, à sua frente.', effect: { type: 'payToAhead', amount: 300 } },
+  { id: 'setback-19', text: 'Chegou o carnê do imposto dos imóveis. Pague 100 por imóvel que você tiver.', effect: { type: 'payPerProperty', amount: 100 } },
 ];
 
 export const CLASSIC_DECKS: Record<DeckKind, readonly CardDefinition[]> = { luck, setback };

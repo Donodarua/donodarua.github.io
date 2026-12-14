@@ -48,7 +48,23 @@ export type CardEffect =
   | { type: 'moveBy'; steps: number }
   | { type: 'goToJail' }
   | { type: 'jailFree' }
-  | { type: 'repairs'; perHouse: number; perHotel: number };
+  | { type: 'repairs'; perHouse: number; perHotel: number }
+  /** The player picks one of two effects. */
+  | { type: 'choice'; options: [CardOption, CardOption] }
+  /** The nearest player ahead on the board pays this player. */
+  | { type: 'collectFromAhead'; amount: number }
+  /** This player pays the nearest player ahead on the board. */
+  | { type: 'payToAhead'; amount: number }
+  /** Receive this much per property owned. */
+  | { type: 'receivePerProperty'; amount: number }
+  /** Pay this much per property owned. */
+  | { type: 'payPerProperty'; amount: number };
+
+export interface CardOption {
+  /** Button text, e.g. "Pagar 500". */
+  label: string;
+  effect: CardEffect;
+}
 
 export interface CardDefinition {
   id: string;
@@ -71,6 +87,8 @@ export interface HouseRules {
   noRentWhileOwnerJailed: boolean;
   /** Short mode: the game ends after this many rounds. null = off. */
   shortModeRounds: number | null;
+  /** City events every few rounds (REGRAS.md 18). Absent in older configs = off. */
+  cityEvents?: boolean;
 }
 
 export interface OvertimeConfig {
@@ -175,6 +193,30 @@ export type OvertimeState =
 
 export type EndReason = 'lastStanding' | 'shortMode' | 'overtime';
 
+// ---------------------------------------------------------------------------
+// City events (house rule, REGRAS.md 18).
+// ---------------------------------------------------------------------------
+
+export type CityEvent =
+  /** Rent of one color group doubles. */
+  | { id: 'festival'; group: string }
+  /** Metro stations charge no rent. */
+  | { id: 'metroStrike' }
+  /** Companies charge no rent. */
+  | { id: 'blackout' }
+  /** Tax spaces charge nothing. */
+  | { id: 'taxHoliday' }
+  /** Passing the start pays double. */
+  | { id: 'bonus' };
+
+export type CityEventId = CityEvent['id'];
+
+export interface ActiveCityEvent {
+  event: CityEvent;
+  /** The event ends when this round starts. */
+  untilRound: number;
+}
+
 export interface GameState {
   /** Unique per game; lets each player's device count a game only once. */
   gameId: string;
@@ -190,6 +232,10 @@ export interface GameState {
   round: number;
   turn: TurnState;
   pendingBuy: number | null;
+  /** A drawn card that asks the player to choose (absent in older games). */
+  pendingCard?: { playerId: PlayerId; cardId: string } | null;
+  /** The city event going on now, if the house rule is on (REGRAS.md 18). */
+  cityEvent?: ActiveCityEvent | null;
   auction: Auction | null;
   auctionsHeld: number;
   debts: Debt[];
@@ -208,6 +254,7 @@ export type Phase =
   | 'debt'
   | 'auction'
   | 'trade'
+  | 'cardChoice'
   | 'buyDecision'
   | 'awaitingRoll'
   | 'awaitingEndTurn';
@@ -246,7 +293,8 @@ export type ActionBody =
   | { type: 'payDebt' }
   | { type: 'declareBankruptcy' }
   | { type: 'proposeOvertime' }
-  | { type: 'voteOvertime'; accept: boolean };
+  | { type: 'voteOvertime'; accept: boolean }
+  | { type: 'chooseCard'; option: 0 | 1 };
 
 export type Action = ActionBody & { playerId: PlayerId };
 export type ActionType = Action['type'];
@@ -298,7 +346,10 @@ export type GameEvent =
   | { type: 'overtimeVoted'; playerId: PlayerId; accept: boolean }
   | { type: 'overtimeStarted'; endsAtRound: number }
   | { type: 'overtimeRejected'; playerId: PlayerId }
-  | { type: 'gameOver'; winners: PlayerId[]; reason: EndReason };
+  | { type: 'gameOver'; winners: PlayerId[]; reason: EndReason }
+  | { type: 'cardChoice'; playerId: PlayerId; cardId: string; option: 0 | 1 }
+  | { type: 'cityEventStarted'; event: CityEvent; untilRound: number }
+  | { type: 'cityEventEnded'; event: CityEvent };
 
 export interface GameError {
   code: string;

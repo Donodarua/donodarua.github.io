@@ -63,6 +63,7 @@ export function GameInfoSheet({ state, myId, log, act, onClose, onDownloadRecord
           </span>
           <span>{rules.doubleOnExactStart ? '✅' : '❌'} Bônus em dobro ao parar na Largada</span>
           <span>{rules.noRentWhileOwnerJailed ? '✅' : '❌'} Dono preso não cobra aluguel</span>
+          <span>{rules.cityEvents ? '✅' : '❌'} Eventos da cidade a cada 4 rodadas</span>
           {rules.shortModeRounds !== null && <span>⏳ Modo curto: termina na rodada {rules.shortModeRounds}</span>}
         </section>
 
