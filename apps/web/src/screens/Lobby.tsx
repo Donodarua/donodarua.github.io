@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { HostStatus } from '../components/HostStatus';
 import { PlayerCard } from '../components/PlayerCard';
 import { RoomSettings } from '../components/RoomSettings';
-import { BOT_LEVEL_LABEL, TAKEOVER_CHOICES } from '../net/protocol';
+import { BOT_LEVEL_LABEL, IDLE_CHOICES, TAKEOVER_CHOICES } from '../net/protocol';
 import { inviteLink } from '../net/room-code';
 import type { HostControls, SessionView } from '../net/session';
 
@@ -134,6 +134,22 @@ export function Lobby({ view, host }: LobbyProps) {
           </select>
         </label>
         <p className="text-xs text-stone-400">Quem voltar com o mesmo navegador retoma o controle na hora.</p>
+        <label className="mt-2 flex min-h-11 items-center justify-between gap-3">
+          <span className="text-sm">Se alguém demorar para jogar, o bot assume depois de</span>
+          <select
+            value={lobby.idleSec === null || lobby.idleSec === undefined ? 'never' : String(lobby.idleSec)}
+            disabled={!host}
+            onChange={(e) => host?.setIdleTakeover(e.target.value === 'never' ? null : Number(e.target.value))}
+            className="min-h-9 rounded-lg border-2 border-stone-600 bg-stone-900 px-2 disabled:opacity-60"
+          >
+            {IDLE_CHOICES.map((sec) => (
+              <option key={String(sec)} value={sec === null ? 'never' : String(sec)}>
+                {sec === null ? 'nunca' : sec < 60 ? `${sec} s` : `${sec / 60} min`}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="text-xs text-stone-400">A pessoa retoma o controle assim que tocar na tela.</p>
       </section>
 
       <RoomSettings config={lobby.config} canEdit={host !== null} onChange={(overrides) => host?.updateConfig(overrides)} />

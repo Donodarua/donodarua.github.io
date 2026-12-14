@@ -22,11 +22,28 @@ describe('turn', () => {
     expect(player(after, 'ana').cash).toBe(17_000);
   });
 
-  it('pays the start bonus when landing exactly on it', () => {
+  it('stopping exactly on the start pays D$ 1.000 on top of the 2.000 (REGRAS.md 9)', () => {
     const state = place(newGame(), 'ana', 35);
     const { state: after, events } = act(state, 'ana', { type: 'roll' }, [[2, 3]]);
     expect(player(after, 'ana').position).toBe(0);
+    expect(player(after, 'ana').cash).toBe(18_000);
+    expect(events).toContainEqual({ type: 'passedStart', playerId: 'ana', amount: 3_000, bonus: 1_000 });
+  });
+
+  it('passing the start without stopping pays no bonus', () => {
+    const { events } = act(place(newGame(), 'ana', 38), 'ana', { type: 'roll' }, [[2, 3]]);
     expect(events).toContainEqual({ type: 'passedStart', playerId: 'ana', amount: 2_000 });
+  });
+
+  it('the exact-stop bonus can be set to zero', () => {
+    const { state } = act(place(newGame({ exactStartBonus: 0 }), 'ana', 35), 'ana', { type: 'roll' }, [[2, 3]]);
+    expect(player(state, 'ana').cash).toBe(17_000);
+  });
+
+  it('a game saved before the bonus existed still pays it', () => {
+    const old = place(newGame(), 'ana', 35);
+    delete (old.config as Partial<typeof old.config>).exactStartBonus;
+    expect(player(act(old, 'ana', { type: 'roll' }, [[2, 3]]).state, 'ana').cash).toBe(18_000);
   });
 
   it('doubles give another roll', () => {

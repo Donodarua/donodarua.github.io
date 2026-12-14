@@ -1,5 +1,5 @@
 // Portuguese text for game events and phases.
-import type { EndReason, GameEvent, GameState, Phase } from '@dono-da-rua/game-core';
+import type { EndReason, GameEvent, GameState, Phase, TradeAssets } from '@dono-da-rua/game-core';
 
 export const money = (value: number) => `D$ ${value.toLocaleString('pt-BR')}`;
 
@@ -65,7 +65,9 @@ export function describeEventParts(state: GameState, event: GameEvent): EventPar
     case 'moved':
       return [`${name(event.playerId)} foi para ${spaceName(state, event.to)}.`];
     case 'passedStart':
-      return [gain(`${name(event.playerId)} passou pela Largada e recebeu ${money(event.amount)}.`)];
+      return event.bonus
+        ? [gain(`${name(event.playerId)} parou na Largada e recebeu ${money(event.amount)} (bônus de ${money(event.bonus)}).`)]
+        : [gain(`${name(event.playerId)} passou pela Largada e recebeu ${money(event.amount)}.`)];
     case 'wentToJail':
       return [loss(`${name(event.playerId)} foi para a prisão.`)];
     case 'leftJail':
@@ -142,4 +144,34 @@ export function describeEvent(state: GameState, event: GameEvent): string {
   return describeEventParts(state, event)
     .map((part) => (typeof part === 'string' ? part : part.text))
     .join('');
+}
+
+/** "Rua A, Rua B e D$ 500": what one side handed over in a trade. Empty string if nothing. */
+export function describeAssets(state: GameState, assets: TradeAssets): string {
+  const items = assets.properties.map((i) => spaceName(state, i));
+  if (assets.jailFreeCards > 0) {
+    items.push(assets.jailFreeCards === 1 ? '1 carta de saída livre' : `${assets.jailFreeCards} cartas de saída livre`);
+  }
+  if (assets.money > 0) items.push(money(assets.money));
+  if (items.length <= 1) return items[0] ?? '';
+  return `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}`;
+}
+
+/** Chat line announcing a closed deal: who got what (REGRAS.md 10). */
+export function describeClosedTrade(state: GameState, event: Extract<GameEvent, { type: 'tradeAccepted' }>): string {
+  const from = playerName(state, event.from);
+  const to = playerName(state, event.to);
+  const gave = describeAssets(state, event.give);
+  const got = describeAssets(state, event.receive);
+  const onlyMoney = (a: TradeAssets) => a.money > 0 && a.properties.length === 0 && a.jailFreeCards === 0;
+
+  if (event.debtRelief !== undefined) {
+    return `🤝 Acordo de dívida: ${from} entregou ${gave} a ${to}, que abateu ${money(event.debtRelief)} da dívida.`;
+  }
+  // The common case: one side pays, the other hands over properties or cards.
+  if (onlyMoney(event.give) && got) return `🤝 Negócio fechado: ${from} comprou ${got} de ${to} por ${money(event.give.money)}.`;
+  if (onlyMoney(event.receive) && gave) return `🤝 Negócio fechado: ${to} comprou ${gave} de ${from} por ${money(event.receive.money)}.`;
+  if (gave && got) return `🤝 Negócio fechado: ${from} deu ${gave} a ${to} e recebeu ${got}.`;
+  if (gave) return `🤝 Negócio fechado: ${from} deu ${gave} a ${to}.`;
+  return `🤝 Negócio fechado: ${to} deu ${got} a ${from}.`;
 }

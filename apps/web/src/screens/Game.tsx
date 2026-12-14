@@ -93,7 +93,25 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
           }}
         />
         <OvertimeBanner state={state} />
-        <TakeoverBanner state={state} looks={looks} takeoverSec={view.lobby?.takeoverSec ?? null} />
+        <TakeoverBanner
+          state={state}
+          myId={myId}
+          looks={looks}
+          takeoverSec={view.lobby?.takeoverSec ?? null}
+          idleSec={view.lobby?.idleSec ?? null}
+        />
+        {trade && trade.from !== myId && trade.to !== myId && sheet !== 'trade' && (
+          <button
+            type="button"
+            onClick={() => setSheet('trade')}
+            className="flex min-h-11 items-center justify-between gap-2 rounded-xl bg-emerald-950 px-3 py-2 text-left text-sm text-emerald-100"
+          >
+            <span>
+              🤝 {looks.get(trade.from)?.name ?? '?'} está negociando com {looks.get(trade.to)?.name ?? '?'}
+            </span>
+            <span className="shrink-0 rounded-lg bg-emerald-700 px-2 py-1 font-semibold">👀 Acompanhar</span>
+          </button>
+        )}
         {view.error && (
           <button
             type="button"

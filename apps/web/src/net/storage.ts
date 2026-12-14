@@ -24,6 +24,7 @@ export interface SavedHostRoom {
   game: GameState | null;
   chat: ChatMessage[];
   takeoverSec?: number | null;
+  idleSec?: number | null;
 }
 
 export interface KeyValueStore {

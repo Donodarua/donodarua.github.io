@@ -81,6 +81,8 @@ export interface OvertimeConfig {
 export interface GameConfig {
   startingMoney: number;
   passStartAmount: number;
+  /** Paid on top of passStartAmount when a move ends exactly on the start (REGRAS.md 9). */
+  exactStartBonus: number;
   jailFine: number;
   houseRules: HouseRules;
   overtime: OvertimeConfig;
@@ -261,7 +263,8 @@ export type PaymentReason =
 export type GameEvent =
   | { type: 'diceRolled'; playerId: PlayerId; dice: [number, number] }
   | { type: 'moved'; playerId: PlayerId; from: number; to: number }
-  | { type: 'passedStart'; playerId: PlayerId; amount: number }
+  /** `amount` includes `bonus`, paid for stopping exactly on the start. */
+  | { type: 'passedStart'; playerId: PlayerId; amount: number; bonus?: number }
   | { type: 'wentToJail'; playerId: PlayerId }
   | { type: 'leftJail'; playerId: PlayerId; how: 'doubles' | 'fine' | 'card' }
   | { type: 'paid'; from: PlayerId; to: PlayerId | null; amount: number; reason: PaymentReason }
@@ -282,7 +285,8 @@ export type GameEvent =
   | { type: 'unmortgaged'; playerId: PlayerId; space: number }
   | { type: 'bankrupt'; playerId: PlayerId; creditor: PlayerId | null }
   | { type: 'tradeProposed'; from: PlayerId; to: PlayerId }
-  | { type: 'tradeAccepted'; from: PlayerId; to: PlayerId }
+  /** `give` went from `from` to `to`; `receive` went the other way. */
+  | { type: 'tradeAccepted'; from: PlayerId; to: PlayerId; give: TradeAssets; receive: TradeAssets; debtRelief?: number }
   | { type: 'tradeRejected'; from: PlayerId; to: PlayerId }
   | { type: 'tradeCancelled'; from: PlayerId; to: PlayerId }
   | { type: 'debtForgiven'; debtor: PlayerId; creditor: PlayerId; amount: number }

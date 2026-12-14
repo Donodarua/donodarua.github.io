@@ -1,7 +1,7 @@
 // A guest only sends actions; the host answers with the new state.
 import type { ActionBody } from '@dono-da-rua/game-core';
 import type { Profile } from '../profile/types';
-import { HOST_LOST_AFTER_MS, isHostMessage, type GuestMessage, type HostMessage, type LobbyView } from './protocol';
+import { ACTIVE_PING_MS, HOST_LOST_AFTER_MS, isHostMessage, type GuestMessage, type HostMessage, type LobbyView } from './protocol';
 import { hostPeerId } from './room-code';
 import { appendLog, appendReaction, ViewStore, type Session, type SessionView } from './session';
 import { loadIdentity, saveIdentity, type KeyValueStore } from './storage';
@@ -29,6 +29,7 @@ export class GuestSession extends ViewStore<SessionView> implements Session {
   private lastPing = 0;
   /** Host clock minus this device's clock, from the last ping. */
   private clockOffset = 0;
+  private lastActiveSent = -Infinity;
   private attempts = 0;
   private watchdog: ReturnType<typeof setInterval> | null = null;
   private retry: ReturnType<typeof setTimeout> | null = null;
@@ -93,6 +94,16 @@ export class GuestSession extends ViewStore<SessionView> implements Session {
 
   clearError(): void {
     this.update({ error: null });
+  }
+
+  markActive(): void {
+    const me = this.getView().lobby?.players.find((p) => p.id === this.getView().myId);
+    if (!this.getView().game || !me) return;
+    // Right away when a bot is playing for me; otherwise a ping now and then is enough.
+    const at = this.now();
+    if (!me.idle && at - this.lastActiveSent < ACTIVE_PING_MS) return;
+    this.lastActiveSent = at;
+    this.send({ t: 'active' });
   }
 
   leave(): void {
@@ -183,7 +194,11 @@ export class GuestSession extends ViewStore<SessionView> implements Session {
     return {
       ...lobby,
       players: lobby.players.map((p) =>
-        typeof p.takeoverAt === 'number' ? { ...p, takeoverAt: p.takeoverAt - this.clockOffset } : p,
+        ({
+          ...p,
+          takeoverAt: typeof p.takeoverAt === 'number' ? p.takeoverAt - this.clockOffset : null,
+          idle: p.idle === true,
+        }),
       ),
     };
   }

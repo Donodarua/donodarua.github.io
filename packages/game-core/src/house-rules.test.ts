@@ -18,9 +18,9 @@ describe('house rules', () => {
     expect(state.freeParkingPot).toBe(0);
   });
 
-  it('double bonus when landing exactly on the start', () => {
+  it('double bonus when landing exactly on the start (plus the exact-stop bonus)', () => {
     const state = place(newGame({ houseRules: { doubleOnExactStart: true } }), 'ana', 35);
-    expect(player(act(state, 'ana', { type: 'roll' }, [[2, 3]]).state, 'ana').cash).toBe(19_000);
+    expect(player(act(state, 'ana', { type: 'roll' }, [[2, 3]]).state, 'ana').cash).toBe(20_000);
     const passing = place(newGame({ houseRules: { doubleOnExactStart: true } }), 'ana', 38);
     expect(player(act(passing, 'ana', { type: 'roll' }, [[2, 3]]).state, 'ana').cash).toBe(17_000);
   });

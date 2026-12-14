@@ -50,6 +50,18 @@ export function Room({ session, host, transport, onLeave, onEditProfile }: RoomP
     if (chatOpen) setSeen(view.chat.length);
   }, [chatOpen, view.chat.length]);
   const unread = chatOpen ? 0 : Math.max(0, view.chat.length - seen);
+  // Any touch during the game tells the host this person is playing (REGRAS.md 12.2).
+  const playing = view.game !== null;
+  useEffect(() => {
+    if (!playing) return;
+    const active = () => session.markActive();
+    window.addEventListener('pointerdown', active);
+    window.addEventListener('keydown', active);
+    return () => {
+      window.removeEventListener('pointerdown', active);
+      window.removeEventListener('keydown', active);
+    };
+  }, [playing, session]);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (view.status !== 'connecting') return;
@@ -94,10 +106,17 @@ export function Room({ session, host, transport, onLeave, onEditProfile }: RoomP
   let nav: ReactNode;
   if (inGame) {
     const toggle = (s: GameSheet) => setSheet(sheet === s ? null : s);
+    const trade = view.game?.trade;
+    const watchingTrade = trade !== null && trade !== undefined && trade.from !== view.myId && trade.to !== view.myId;
     nav = (
       <>
         <NavButton icon="🏠" label="Propriedades" active={sheet === 'properties'} onClick={() => toggle('properties')} />
-        <NavButton icon="🤝" label="Negociar" active={sheet === 'trade'} onClick={() => toggle('trade')} />
+        <NavButton
+          icon={watchingTrade ? '👀' : '🤝'}
+          label={watchingTrade ? 'Acompanhar' : 'Negociar'}
+          active={sheet === 'trade'}
+          onClick={() => toggle('trade')}
+        />
         <NavButton icon="📜" label="Partida" active={sheet === 'log'} onClick={() => toggle('log')} />
         <NavButton icon="💬" label="Chat" active={chatOpen} badge={unread} onClick={toggleChat} />
         <NavButton icon="😀" label="Reagir" active={reacting} onClick={() => setReacting((open) => !open)} />

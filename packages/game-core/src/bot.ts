@@ -27,6 +27,28 @@ export interface BotOptions {
   mayProposeTrade?: boolean;
   /** Trades not to propose again for now, as keys from `tradeKey`. */
   skipTrades?: readonly string[];
+  /**
+   * Random numbers in [0, 1), so bots are less predictable: how much they ask, offer and
+   * accept varies from one decision to the next. Default: always 0.5, for repeatable tests.
+   */
+  random?: () => number;
+  /**
+   * False when the bot only stands in for a person who stopped playing for a moment
+   * (REGRAS.md 12.2): it proposes nothing and turns every proposal down, so it never
+   * trades their things away.
+   */
+  mayTrade?: boolean;
+}
+
+type Rand = () => number;
+
+/** A number between `min` and `max`, from the bot's random source. */
+function between(rand: Rand, min: number, max: number): number {
+  return min + (max - min) * rand();
+}
+
+function roundUp(value: number, step = 50): number {
+  return Math.ceil(value / step) * step;
 }
 
 /** Identifies a proposal by target and wanted space, so it is not repeated every turn. */
@@ -225,15 +247,17 @@ function isValid(state: GameState, playerId: PlayerId, body: ActionBody): boolea
 }
 
 function plan(state: GameState, me: Player, options: BotOptions): ActionBody[] {
+  const rand = options.random ?? (() => 0.5);
   switch (getPhase(state)) {
     case 'debt':
       return planDebt(state, me);
     case 'auction':
-      return planAuction(state, me, options.level);
+      return planAuction(state, me, options.level, rand);
     case 'trade':
-      return planTradeAnswer(state, me, options.level);
+      if (options.mayTrade === false) return [{ type: 'rejectTrade' }];
+      return planTradeAnswer(state, me, options.level, rand);
     case 'buyDecision':
-      return [planBuy(state, me, options.level)];
+      return [planBuy(state, me, options.level, rand)];
     case 'awaitingRoll':
     case 'awaitingEndTurn':
       return planTurn(state, me, options);
@@ -338,7 +362,7 @@ function ownedBy(state: GameState, id: PlayerId): number[] {
 
 // --- Auctions ---------------------------------------------------------------
 
-function planAuction(state: GameState, me: Player, level: BotLevel): ActionBody[] {
+function planAuction(state: GameState, me: Player, level: BotLevel, rand: Rand): ActionBody[] {
   const auction = state.auction;
   if (!auction) return [];
   // A bot never starts an auction, so a closed one is a substitute finishing what a person
@@ -346,7 +370,7 @@ function planAuction(state: GameState, me: Player, level: BotLevel): ActionBody[
   if (auction.closed) return auction.seller === me.id ? [{ type: 'decideAuction', accept: true }] : [];
   if (auction.bidders[auction.turn] !== me.id) return [];
 
-  const limit = Math.min(maxBid(state, me, auction.space, level), me.cash);
+  const limit = Math.min(maxBid(state, me, auction.space, level, rand), me.cash);
   const price = ownable(state, auction.space)?.price ?? 0;
   const step = Math.max(10, Math.round(price / 200) * 10);
   const next = Math.max(auction.minBid, auction.highBid + step);
@@ -354,14 +378,14 @@ function planAuction(state: GameState, me: Player, level: BotLevel): ActionBody[
   return [{ type: 'passBid' }];
 }
 
-function maxBid(state: GameState, me: Player, space: number, level: BotLevel): number {
+function maxBid(state: GameState, me: Player, space: number, level: BotLevel, rand: Rand): number {
   const price = ownable(state, space)?.price ?? 0;
-  const value = marginalValue(state, me.id, space);
+  const value = marginalValue(state, me.id, space) * between(rand, 0.9, 1.12);
   switch (level) {
     case 'easy':
-      return price;
+      return Math.round(price * between(rand, 0.9, 1.1));
     case 'medium':
-      return Math.min(value, me.cash - reserve(state, me.id, level));
+      return Math.min(Math.round(value), me.cash - reserve(state, me.id, level));
     case 'hard':
       return Math.min(Math.round(value * 1.1 + bestOpponentGain(state, me.id, space) * 0.5), me.cash - reserve(state, me.id, level));
   }
@@ -369,25 +393,76 @@ function maxBid(state: GameState, me: Player, space: number, level: BotLevel): n
 
 // --- Trades -----------------------------------------------------------------
 
-function planTradeAnswer(state: GameState, me: Player, level: BotLevel): ActionBody[] {
+/**
+ How much of what the other player gains a bot counts against a trade (a monopoly for them is a
+ threat). Varies a little each time, so the same offer is not always answered the same way.
+*/
+function threatOf(level: BotLevel, rand: Rand): number {
+  return level === 'hard' ? between(rand, 0.3, 0.55) : between(rand, 0.2, 0.45);
+}
+
+/** Share of what it hands over that a bot wants to gain to say yes; it can be slightly negative. */
+function marginOf(level: BotLevel, rand: Rand): number {
+  return level === 'hard' ? between(rand, 0, 0.1) : between(rand, -0.03, 0.12);
+}
+
+function planTradeAnswer(state: GameState, me: Player, level: BotLevel, rand: Rand): ActionBody[] {
   const trade = state.trade;
   if (!trade || trade.to !== me.id) return [];
   // Easy bots never trade (REGRAS.md 12).
   if (level === 'easy') return [{ type: 'rejectTrade' }];
+  const threat = threatOf(level, rand);
   if (trade.debtRelief !== undefined) {
     // Debt deal: forgiving part of the debt costs the bot that money, like paying it.
     const forgiven: TradeAssets = { money: trade.debtRelief, properties: [], jailFreeCards: 0 };
-    const gain = tradeGain(state, me.id, trade.from, trade.give, forgiven, level);
-    const needed = level === 'medium' ? Math.max(200, trade.debtRelief * 0.15) : Math.max(50, trade.debtRelief * 0.05);
-    return [{ type: gain >= needed ? 'acceptTrade' : 'rejectTrade' }];
+    const gain = tradeGain(state, me.id, trade.from, trade.give, forgiven, level, threat);
+    return [{ type: gain >= trade.debtRelief * marginOf(level, rand) ? 'acceptTrade' : 'rejectTrade' }];
   }
   // The bot gets `trade.give` and hands over `trade.receive`.
-  const gain = tradeGain(state, me.id, trade.from, trade.give, trade.receive, level);
   const handed = assetsWorth(state, trade.receive);
-  const needed = level === 'medium' ? Math.max(200, handed * 0.15) : Math.max(50, handed * 0.05);
+  const needed = Math.max(handed, 500) * marginOf(level, rand);
+  const gain = tradeGain(state, me.id, trade.from, trade.give, trade.receive, level, threat);
+  const keep = reserve(state, me.id, level) / 2;
   const cashAfter = me.cash + trade.give.money - trade.receive.money;
-  const keepsReserve = cashAfter >= reserve(state, me.id, level) / 2;
-  return [{ type: gain >= needed && keepsReserve ? 'acceptTrade' : 'rejectTrade' }];
+  if (gain >= needed && cashAfter >= keep) return [{ type: 'acceptTrade' }];
+  // Close, but not enough: often asks for more money instead of just saying no.
+  const counter = rand() < 0.7 ? counterOffer(state, me, trade, level, threat, needed, rand) : null;
+  return counter ? [counter, { type: 'rejectTrade' }] : [{ type: 'rejectTrade' }];
+}
+
+/**
+ * The same deal with the money changed so the bot would take it, or null. Bots only haggle
+ * with people: two bots countering each other could go on forever.
+ */
+function counterOffer(
+  state: GameState,
+  me: Player,
+  trade: NonNullable<GameState['trade']>,
+  level: BotLevel,
+  threat: number,
+  needed: number,
+  rand: Rand,
+): ActionBody | null {
+  const proposer = state.players.find((p) => p.id === trade.from);
+  if (!proposer || proposer.isBot) return null;
+  const handed = assetsWorth(state, trade.receive);
+  // Money the bot gets (negative: money it pays).
+  let net = trade.give.money - trade.receive.money;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const get: TradeAssets = { ...trade.give, money: Math.max(0, net) };
+    const give: TradeAssets = { ...trade.receive, money: Math.max(0, -net) };
+    const gain = tradeGain(state, me.id, trade.from, get, give, level, threat);
+    if (gain >= needed) {
+      // Haggles a bit above its own minimum.
+      const extra = roundUp(handed * between(rand, 0, 0.08));
+      if (get.money > 0) get.money = Math.min(proposer.cash, get.money + extra);
+      if (get.money > proposer.cash || me.cash - give.money < reserve(state, me.id, level) / 2) return null;
+      if (get.money === trade.give.money && give.money === trade.receive.money) return null;
+      return { type: 'counterTrade', give, receive: get };
+    }
+    net += roundUp(needed - gain);
+  }
+  return null;
 }
 
 function assetsWorth(state: GameState, assets: TradeAssets): number {
@@ -411,6 +486,8 @@ export function tradeGain(
   get: TradeAssets,
   give: TradeAssets,
   level: BotLevel,
+  /** Share of the other player's gain counted against the trade. Default by level. */
+  threat = level === 'hard' ? 0.45 : 0.35,
 ): number {
   const before = ownersOf(state);
   const after = [...before];
@@ -421,52 +498,74 @@ export function tradeGain(
   const theirs = positionValue(state, after, other) - positionValue(state, before, other);
   const money = get.money - give.money + (get.jailFreeCards - give.jailFreeCards) * JAIL_CARD_VALUE;
   const theirMoney = -money;
-  const threat = level === 'hard' ? 0.8 : 0.5;
   return mine + money - threat * Math.max(0, theirs + theirMoney);
 }
 
-/** Hard bots try to buy the one property missing from a color group. */
-function planTradeProposal(state: GameState, me: Player, options: BotOptions): ActionBody[] {
-  if (options.level !== 'hard' || options.mayProposeTrade === false) return [];
-  const skip = new Set(options.skipTrades ?? []);
-  const spare = me.cash - reserve(state, me.id, options.level);
-  const proposals: { body: ActionBody; score: number }[] = [];
+/**
+ * Proposals on the bot's own turn (medium and hard). Not every turn: the chance grows with
+ * spare cash, so rich bots go shopping. Targets, best first:
+ * - the one property missing from a group, for 1,3 to 2 times its price, or a swap that
+ *   completes a group for each side;
+ * - with money to spare, a property in a group (or a station/utility kind) the bot has started.
+ */
+function planTradeProposal(state: GameState, me: Player, options: BotOptions, rand: Rand): ActionBody[] {
+  const level = options.level;
+  if (level === 'easy' || options.mayProposeTrade === false || options.mayTrade === false) return [];
+  const spare = me.cash - reserve(state, me.id, level);
+  const rich = spare > state.config.startingMoney * 0.5;
+  const chance = (level === 'hard' ? 0.55 : 0.3) + (rich ? 0.3 : 0);
+  if (spare <= 0 || rand() >= chance) return [];
 
-  const groups = new Set<string>();
-  for (const space of state.ruleset.board.spaces) if (space.kind === 'property') groups.add(space.group);
-  for (const group of groups) {
-    const spaces = groupSpaces(state, group);
-    const missing = spaces.filter((i) => state.properties[i]?.owner !== me.id);
-    if (spaces.length < 2 || missing.length !== 1) continue;
-    const target = missing[0] as number;
-    const prop = state.properties[target];
+  const skip = new Set(options.skipTrades ?? []);
+  const proposals: { body: ActionBody; score: number }[] = [];
+  const nothing: TradeAssets = { money: 0, properties: [], jailFreeCards: 0 };
+
+  state.properties.forEach((prop, target) => {
+    const space = ownable(state, target);
     const owner = prop?.owner;
-    if (!prop || !owner || prop.mortgaged || owner === me.id) continue;
-    if (skip.has(tradeKey(owner, target))) continue;
-    const price = ownable(state, target)?.price ?? 0;
-    const offer = Math.ceil((price * 1.6) / 10) * 10;
-    if (offer > spare) continue;
-    proposals.push({
-      score: marginalValue(state, me.id, target) - offer,
-      body: {
-        type: 'proposeTrade',
-        to: owner,
-        give: { money: offer, properties: [], jailFreeCards: 0 },
-        receive: { money: 0, properties: [target], jailFreeCards: 0 },
-      },
-    });
-  }
+    if (!space || !prop || !owner || owner === me.id || prop.mortgaged || groupHasLevels(state, target)) return;
+    if (skip.has(tradeKey(owner, target))) return;
+
+    const completes = completesGroup(state, me.id, target);
+    const started =
+      space.kind === 'property'
+        ? groupSpaces(state, space.group).some((i) => state.properties[i]?.owner === me.id)
+        : ownedBy(state, me.id).some((i) => ownable(state, i)?.kind === space.kind);
+    if (!completes && !(started && (rich || (level === 'hard' && rand() < 0.4)))) return;
+
+    const value = marginalValue(state, me.id, target);
+    const multiplier = completes ? between(rand, 1.3, level === 'hard' ? 2 : 1.8) : between(rand, 1.05, 1.45);
+    const offer = Math.min(roundUp(space.price * multiplier), roundUp(value * 1.1));
+    if (offer <= spare && offer >= space.price) {
+      proposals.push({
+        score: value - offer + space.price * between(rand, 0, 0.5),
+        body: { type: 'proposeTrade', to: owner, give: { ...nothing, money: offer }, receive: { ...nothing, properties: [target] } },
+      });
+    }
+
+    // A swap where both complete a group (only a complete group is worth that).
+    if (!completes) return;
+    for (const mine of ownedBy(state, me.id)) {
+      if (state.properties[mine]?.mortgaged || groupHasLevels(state, mine) || !completesGroup(state, owner, mine)) continue;
+      const diff = space.price - (ownable(state, mine)?.price ?? 0);
+      const give: TradeAssets = { ...nothing, properties: [mine], money: diff > 0 ? Math.min(roundUp(diff), Math.max(0, spare)) : 0 };
+      const receive: TradeAssets = { ...nothing, properties: [target] };
+      const gain = tradeGain(state, me.id, owner, receive, give, level);
+      if (gain <= 0) continue;
+      proposals.push({ score: gain + space.price * between(rand, 0, 0.5), body: { type: 'proposeTrade', to: owner, give, receive } });
+    }
+  });
   return proposals.sort((a, b) => b.score - a.score).map((p) => p.body);
 }
 
 // --- Own turn ---------------------------------------------------------------
 
-function planBuy(state: GameState, me: Player, level: BotLevel): ActionBody {
+function planBuy(state: GameState, me: Player, level: BotLevel, rand: Rand): ActionBody {
   const space = state.pendingBuy;
   const target = space === null ? null : ownable(state, space);
   if (space === null || !target || me.cash < target.price) return { type: 'declineBuy' };
   const left = me.cash - target.price;
-  const keep = reserve(state, me.id, level);
+  const keep = reserve(state, me.id, level) * between(rand, 0.7, 1.3);
   switch (level) {
     case 'easy':
       return { type: 'buy' };
@@ -486,7 +585,7 @@ function planTurn(state: GameState, me: Player, options: BotOptions): ActionBody
   if (phase === 'awaitingRoll' && me.inJail) actions.push(...planJail(state, me, options.level));
   actions.push(...planUnmortgage(state, me, options.level));
   actions.push(...planBuild(state, me, options.level));
-  actions.push(...planTradeProposal(state, me, options));
+  actions.push(...planTradeProposal(state, me, options, options.random ?? (() => 0.5)));
   actions.push({ type: phase === 'awaitingRoll' ? 'roll' : 'endTurn' });
   return actions;
 }

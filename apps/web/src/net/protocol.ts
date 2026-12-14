@@ -15,6 +15,11 @@ export const REACTION_SHOW_MS = 2_500;
 export const DEFAULT_TAKEOVER_SEC = 60;
 /** Choices in the room menu; null = never, the game waits. */
 export const TAKEOVER_CHOICES: readonly (number | null)[] = [30, 60, 120, 300, null];
+/** Seconds a connected person may take to play before a bot plays for them (REGRAS.md 12.2). */
+export const DEFAULT_IDLE_SEC = 30;
+export const IDLE_CHOICES: readonly (number | null)[] = [30, 60, 120, null];
+/** A guest tells the host it is active at most this often. */
+export const ACTIVE_PING_MS = 5_000;
 
 export const BOT_LEVEL_LABEL: Record<BotLevel, string> = { easy: 'Fácil', medium: 'Médio', hard: 'Difícil' };
 
@@ -32,6 +37,8 @@ export interface LobbyPlayer {
   substitute: boolean;
   /** When the bot takes over a dropped person (time on this device's clock). */
   takeoverAt: number | null;
+  /** A connected person who took too long to play: a bot plays until they touch the screen. */
+  idle: boolean;
 }
 
 export interface LobbyView {
@@ -41,11 +48,16 @@ export interface LobbyView {
   started: boolean;
   /** Seconds before a bot plays for someone who dropped; null = never. */
   takeoverSec: number | null;
+  /** Seconds a connected person may take to play before a bot plays for them; null = never. */
+  idleSec: number | null;
 }
 
 export interface ChatMessage {
   id: string;
+  /** Who wrote it; for system messages, the player the message is about. */
   playerId: string;
+  /** Written by the game (closed deals), not by a player. */
+  system?: boolean;
   text: string;
   at: number;
 }
@@ -63,7 +75,9 @@ export type GuestMessage =
   | { t: 'action'; action: ActionBody }
   | { t: 'chat'; text: string }
   | { t: 'voice'; inVoice: boolean }
-  | { t: 'react'; emoji: string };
+  | { t: 'react'; emoji: string }
+  /** The person touched the screen: they are playing (and take back control from an idle bot). */
+  | { t: 'active' };
 
 export type RejectReason = 'full' | 'started' | 'invalidProfile';
 

@@ -142,7 +142,14 @@ export function acceptTrade(ctx: Ctx, actorId: PlayerId): void {
   from.jailFreeCards.push(...to.jailFreeCards.splice(to.jailFreeCards.length - trade.receive.jailFreeCards));
 
   state.trade = null;
-  emit(ctx, { type: 'tradeAccepted', from: trade.from, to: trade.to });
+  emit(ctx, {
+    type: 'tradeAccepted',
+    from: trade.from,
+    to: trade.to,
+    give: structuredCopy(trade.give),
+    receive: structuredCopy(trade.receive),
+    ...(trade.debtRelief !== undefined ? { debtRelief: trade.debtRelief } : {}),
+  });
 
   if (relief > 0) {
     let left = relief;

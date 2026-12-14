@@ -17,6 +17,8 @@ export interface PlayerLook {
   substitute: boolean;
   /** When the bot takes over this dropped person. */
   takeoverAt: number | null;
+  /** Took too long to play: a bot plays until they touch the screen (REGRAS.md 12.2). */
+  idle: boolean;
 }
 
 export function playerLooks(state: GameState, lobby: LobbyView | null): Map<string, PlayerLook> {
@@ -34,6 +36,7 @@ export function playerLooks(state: GameState, lobby: LobbyView | null): Map<stri
       bot: entry?.bot ?? null,
       substitute: entry?.substitute ?? false,
       takeoverAt: entry?.takeoverAt ?? null,
+      idle: entry?.idle ?? false,
     });
   });
   return looks;

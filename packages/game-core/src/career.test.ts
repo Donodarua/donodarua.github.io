@@ -28,7 +28,13 @@ describe('career stats', () => {
       { type: 'built', playerId: 'ana', space: BECO, level: 1 },
       { type: 'built', playerId: 'ana', space: BECO, level: 5 },
       { type: 'wentToJail', playerId: 'ana' },
-      { type: 'tradeAccepted', from: 'beto', to: 'ana' },
+      {
+        type: 'tradeAccepted',
+        from: 'beto',
+        to: 'ana',
+        give: { money: 100, properties: [], jailFreeCards: 0 },
+        receive: { money: 0, properties: [], jailFreeCards: 0 },
+      },
       { type: 'auctionEnded', space: VIELA, seller: 'beto', winner: 'ana', amount: 400 },
       { type: 'bankrupt', playerId: 'caio', creditor: 'ana' },
     ];

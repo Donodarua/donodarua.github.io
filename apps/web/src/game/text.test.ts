@@ -1,6 +1,6 @@
-import { createGame, type GameEvent } from '@dono-da-rua/game-core';
+import { createGame, type GameEvent, type TradeAssets } from '@dono-da-rua/game-core';
 import { describe, expect, it } from 'vitest';
-import { describeEvent, describeEventParts } from './text';
+import { describeClosedTrade, describeEvent, describeEventParts, spaceName } from './text';
 
 const state = createGame({
   players: [
@@ -37,6 +37,12 @@ describe('describeEventParts', () => {
     ]);
   });
 
+  it('tells when the start bonus was paid for stopping on it', () => {
+    expect(parts({ type: 'passedStart', playerId: 'beto', amount: 3_000, bonus: 1_000 })).toEqual([
+      { text: 'Beto parou na Largada e recebeu D$ 3.000 (bônus de D$ 1.000).', tone: 'gain' },
+    ]);
+  });
+
   it('paints setbacks red and leaves neutral events plain', () => {
     expect(parts({ type: 'bankrupt', playerId: 'beto', creditor: 'ana' })).toEqual([{ text: 'Beto faliu.', tone: 'loss' }]);
     expect(parts({ type: 'diceRolled', playerId: 'ana', dice: [3, 4] })).toEqual(['Ana tirou 3 e 4.']);
@@ -45,5 +51,32 @@ describe('describeEventParts', () => {
   it('has no emojis', () => {
     const text = describeEvent(state, { type: 'turnStarted', playerId: 'ana', round: 2 });
     expect(text).toBe('Vez de Ana (rodada 2).');
+  });
+});
+
+describe('describeClosedTrade', () => {
+  const none: TradeAssets = { money: 0, properties: [], jailFreeCards: 0 };
+  const deal = (give: TradeAssets, receive: TradeAssets, debtRelief?: number) =>
+    describeClosedTrade(state, { type: 'tradeAccepted', from: 'ana', to: 'beto', give, receive, ...(debtRelief ? { debtRelief } : {}) });
+  const a = spaceName(state, 1);
+  const b = spaceName(state, 3);
+
+  it('says who bought what and for how much', () => {
+    expect(deal({ ...none, money: 3_000 }, { ...none, properties: [1, 3] })).toBe(
+      `🤝 Negócio fechado: Ana comprou ${a} e ${b} de Beto por D$ 3.000.`,
+    );
+    expect(deal({ ...none, properties: [1] }, { ...none, money: 900 })).toBe(`🤝 Negócio fechado: Beto comprou ${a} de Ana por D$ 900.`);
+  });
+
+  it('describes swaps with every item', () => {
+    expect(deal({ ...none, properties: [1], money: 200 }, { ...none, properties: [3], jailFreeCards: 1 })).toBe(
+      `🤝 Negócio fechado: Ana deu ${a} e D$ 200 a Beto e recebeu ${b} e 1 carta de saída livre.`,
+    );
+  });
+
+  it('describes debt deals', () => {
+    expect(deal({ ...none, properties: [1] }, none, 6_000)).toBe(
+      `🤝 Acordo de dívida: Ana entregou ${a} a Beto, que abateu D$ 6.000 da dívida.`,
+    );
   });
 });

@@ -53,7 +53,7 @@ describe('cards', () => {
   it('advance to the start pays the bonus', () => {
     const { state } = drawLuck('luck-08');
     expect(player(state, 'ana').position).toBe(0);
-    expect(player(state, 'ana').cash).toBe(17_000);
+    expect(player(state, 'ana').cash).toBe(18_000); // 2.000 + 1.000 for stopping exactly on it
   });
 
   it('advance to the nearest metro station and pay its rent', () => {

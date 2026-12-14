@@ -20,7 +20,15 @@ describe('trades', () => {
     state = act(state, 'ana', { type: 'proposeTrade', to: 'beto', ...offer({ give: [BECO], giveMoney: 500, receive: [VIELA] }) }).state;
     expect(getPhase(state)).toBe('trade');
     expect(fail(state, 'ana', { type: 'roll' })).toBe('WRONG_PHASE');
-    state = act(state, 'beto', { type: 'acceptTrade' }).state;
+    const accepted = act(state, 'beto', { type: 'acceptTrade' });
+    expect(accepted.events).toContainEqual({
+      type: 'tradeAccepted',
+      from: 'ana',
+      to: 'beto',
+      give: { money: 500, properties: [BECO], jailFreeCards: 0 },
+      receive: { money: 0, properties: [VIELA], jailFreeCards: 0 },
+    });
+    state = accepted.state;
     expect(prop(state, BECO).owner).toBe('beto');
     expect(prop(state, VIELA).owner).toBe('ana');
     expect(player(state, 'ana').cash).toBe(14_500);

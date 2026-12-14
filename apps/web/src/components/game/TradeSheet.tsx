@@ -128,7 +128,9 @@ export function TradeSheet({ state, myId, looks, act, onClose, onAuction }: Trad
             </button>
           </div>
         ) : (
-          <p className="text-center text-sm text-stone-400">Negociação entre outros jogadores.</p>
+          <p className="text-center text-sm text-stone-400">
+            👀 Você está acompanhando. O resultado aparece no chat quando o negócio fechar.
+          </p>
         )}
         {error && <p className="text-sm text-amber-300">⚠️ {error}</p>}
       </div>

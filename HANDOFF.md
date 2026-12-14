@@ -358,3 +358,32 @@ Três pedidos do usuário, feitos e commitados um por vez.
 
 ### Próximo passo
 - Fazer push para publicar e pedir à jogadora de iPhone para testar de novo (recarregar a página para pegar a versão nova).
+
+## Sessão 12 — 2026-12-14 — Bônus da Largada, acompanhar negociação, bots menos previsíveis e bot por inatividade
+
+### O que foi feito
+- **Bônus da Largada** (`REGRAS.md` 9): parar exatamente na Largada paga mais D$ 1.000 (3.000 no total), com os dados ou com a carta "Dia de pagamento" (texto da carta atualizado para 3.000). `GameConfig.exactStartBonus` (padrão 1.000); partidas salvas antes ganham o padrão. O evento `passedStart` traz `bonus`, e o texto diz "parou na Largada... (bônus de D$ 1.000)". Com a regra da casa do dobro, soma: 4.000 + 1.000.
+- **Negócio fechado no chat** (`REGRAS.md` 10): `tradeAccepted` agora traz `give`, `receive` e `debtRelief`. O anfitrião posta uma mensagem do sistema (`ChatMessage.system`), ex.: "🤝 Negócio fechado: Ana comprou Rua X de Beto por D$ 3.000." (`describeClosedTrade` em `game/text.ts`, testado). No chat aparece centralizada, em verde.
+- **Acompanhar a negociação:** quem não está na proposta vê a faixa "🤝 Fulano está negociando com Beltrano — 👀 Acompanhar" e o botão "Negociar" da barra vira "Acompanhar". A folha mostra a proposta só para leitura.
+- **Bot por inatividade** (`REGRAS.md` 12.2):
+  - o anfitrião guarda quando o jogo passou a esperar cada pessoa e o último toque dela; depois de 30 s sem jogar, um bot médio joga por ela (`HostPlayer.idle`, `armIdle()`);
+  - qualquer toque ou tecla manda `{ t: 'active' }` ao anfitrião (no máximo a cada 5 s; na hora, se o bot estiver jogando); a pessoa retoma o controle na hora;
+  - vale para o anfitrião também; quem caiu segue a regra 12.1;
+  - o bot da inatividade não negocia (não propõe e recusa propostas), para ninguém aproveitar a ausência;
+  - aviso nos últimos 10 s ("O bot joga por você em 0:08", calculado no próprio aparelho) e faixa "Você demorou e o bot está jogando por você";
+  - tempo no menu da sala: 30 s, 1 min, 2 min ou nunca (`idleSec`, salvo com a sala).
+- **Bots menos previsíveis** (`bot.ts`, `REGRAS.md` 12):
+  - `BotOptions.random`: o anfitrião passa `Math.random`; sem ele, os testes usam 0,5 fixo;
+  - aceite: o peso do ganho do adversário caiu (médio 0,2–0,45, difícil 0,3–0,55, antes 0,5 e 0,8) e a margem exigida varia a cada decisão. Para vender o imóvel que completa um grupo, pedem por volta de 1,4–1,8× o preço (antes ~2×);
+  - contraproposta: quando uma pessoa oferece pouco, o bot muitas vezes pede mais dinheiro (só com pessoas, para dois bots não ficarem nisso para sempre);
+  - propostas: médio e difícil propõem (não toda vez: 30%/55% por vez, +30% se tiver muito dinheiro sobrando). Alvos: o imóvel que falta num grupo (1,3–2× o preço), troca que completa um grupo para cada lado e, com dinheiro sobrando, imóveis de grupos que já começou (1,05–1,45×);
+  - lances e compras também variam um pouco.
+- Testes: 182 no `game-core` e 88 no web (incluindo inatividade com relógio falso e o anúncio no chat). Typecheck passa.
+- Verificado no navegador: aviso de 10 s, bot assumindo a vez do anfitrião, faixa sumindo ao tocar, mensagem do negócio no chat do anfitrião e do convidado, e a faixa "está negociando" aparecendo para o convidado (aba em `guest.localhost`).
+
+### Decisões
+- Bônus vale também para a carta que leva à Largada.
+- O bot da inatividade não negocia; o bot substituto de quem caiu (12.1) continua negociando como médio.
+
+### Próximo passo
+- Fazer push para publicar e jogar uma partida contra bots médios e difíceis para ajustar as faixas de preço, se ainda ficarem duros ou moles demais.

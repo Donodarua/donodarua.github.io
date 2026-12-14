@@ -32,6 +32,13 @@ export function ChatPanel({ view, session, open, onClose }: ChatProps) {
       <ol ref={list} className="flex flex-1 flex-col gap-2 overflow-y-auto px-4 py-3">
         {view.chat.length === 0 && <li className="text-center text-sm text-stone-500">Ninguém falou nada ainda.</li>}
         {view.chat.map((message) => {
+          if (message.system) {
+            return (
+              <li key={message.id} className="rounded-xl bg-emerald-950/70 px-3 py-2 text-center text-sm text-emerald-100">
+                {message.text}
+              </li>
+            );
+          }
           const profile = profileOf(message.playerId);
           const mine = message.playerId === view.myId;
           return (

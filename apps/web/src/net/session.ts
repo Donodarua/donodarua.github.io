@@ -40,6 +40,8 @@ export interface Session {
   updateProfile(profile: Profile, achievements: readonly string[]): void;
   react(emoji: string): void;
   setInVoice(inVoice: boolean): void;
+  /** The person touched the screen (resets the idle clock, REGRAS.md 12.2). */
+  markActive(): void;
   clearError(): void;
   leave(): void;
 }
@@ -50,6 +52,7 @@ export interface HostControls {
   removeBot(playerId: string): void;
   setBotLevel(playerId: string, level: BotLevel): void;
   setTakeover(seconds: number | null): void;
+  setIdleTakeover(seconds: number | null): void;
   startGame(): void;
   backToLobby(): void;
 }

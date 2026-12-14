@@ -11,6 +11,7 @@ import {
 import { createConfig } from './config';
 import { applyAction } from './engine';
 import { getPhase } from './helpers';
+import { nextRandom } from './rng';
 import { createGame } from './setup';
 import { act, give, newGame, place, player, prop, setCash } from './test-utils';
 import type { Action, ActionBody, GameState } from './types';
@@ -277,7 +278,52 @@ describe('trades', () => {
       give: { money: 500, properties: [], jailFreeCards: 0 },
       receive: { money: 0, properties: [BECO], jailFreeCards: 0 },
     }).state;
-    expect(decide(cheap, 'caio', 'medium')).toEqual({ type: 'rejectTrade' });
+    // Too cheap: the bot asks for more money instead.
+    const counter = decide(cheap, 'caio', 'medium');
+    expect(counter).toMatchObject({ type: 'counterTrade', give: { properties: [BECO] } });
+    expect(counter?.type === 'counterTrade' && counter.receive.money).toBeGreaterThan(600);
+    // Without the haggling roll, it just says no.
+    expect(decide(cheap, 'caio', 'medium', { random: () => 0.99 })).toEqual({ type: 'rejectTrade' });
+  });
+
+  it('the same borderline offer is sometimes taken, sometimes not', () => {
+    let state = give(newGame(), 'caio', [BECO]);
+    state = act(state, 'ana', {
+      type: 'proposeTrade',
+      to: 'caio',
+      give: { money: 800, properties: [], jailFreeCards: 0 },
+      receive: { money: 0, properties: [BECO], jailFreeCards: 0 },
+    }).state;
+    expect(decide(state, 'caio', 'medium', { random: () => 0 })).toEqual({ type: 'acceptTrade' });
+    expect(decide(state, 'caio', 'medium', { random: () => 0.99 })).toEqual({ type: 'rejectTrade' });
+  });
+
+  it('sells the last piece of a group for well under double the price', () => {
+    let state = give(newGame(), 'ana', [VARAL, FOFOCA]);
+    state = give(state, 'caio', [TROPECO]); // 1.200
+    state = act(state, 'ana', {
+      type: 'proposeTrade',
+      to: 'caio',
+      give: { money: 2_000, properties: [], jailFreeCards: 0 },
+      receive: { money: 0, properties: [TROPECO], jailFreeCards: 0 },
+    }).state;
+    expect(decide(state, 'caio', 'medium')).toEqual({ type: 'acceptTrade' });
+    expect(decide(state, 'caio', 'hard', { random: () => 0 })).toEqual({ type: 'acceptTrade' });
+  });
+
+  it('bots haggle only with people, so two bots never counter forever', () => {
+    const players = [
+      { id: 'ana', name: 'Ana', isBot: true },
+      { id: 'beto', name: 'Beto', isBot: true },
+    ];
+    let state = give(newGame({}, players), 'beto', [BECO]);
+    state = act(state, 'ana', {
+      type: 'proposeTrade',
+      to: 'beto',
+      give: { money: 500, properties: [], jailFreeCards: 0 },
+      receive: { money: 0, properties: [BECO], jailFreeCards: 0 },
+    }).state;
+    expect(decide(state, 'beto', 'medium')).toEqual({ type: 'rejectTrade' });
   });
 
   it('refuses to hand an opponent a complete group for a little money', () => {
@@ -286,10 +332,11 @@ describe('trades', () => {
     state = act(state, 'ana', {
       type: 'proposeTrade',
       to: 'caio',
-      give: { money: 2_000, properties: [], jailFreeCards: 0 },
+      give: { money: 1_300, properties: [], jailFreeCards: 0 },
       receive: { money: 0, properties: [TROPECO], jailFreeCards: 0 },
     }).state;
-    expect(decide(state, 'caio', 'medium')).toEqual({ type: 'rejectTrade' });
+    expect(decide(state, 'caio', 'medium')).not.toEqual({ type: 'acceptTrade' });
+    expect(decide(state, 'caio', 'hard', { random: () => 0 })).not.toEqual({ type: 'acceptTrade' });
   });
 
   it('hard bots offer money for the one property missing from a group, once', () => {
@@ -298,9 +345,59 @@ describe('trades', () => {
     state = place(state, 'ana', 0);
     const offer = decide(state, 'ana', 'hard');
     expect(offer).toMatchObject({ type: 'proposeTrade', to: 'beto', receive: { properties: [TROPECO] } });
-    expect(decide(state, 'ana', 'medium')).toEqual({ type: 'roll' });
+    expect(decide(state, 'ana', 'medium', { random: () => 0.95 })).toEqual({ type: 'roll' }); // not every turn
     expect(decide(state, 'ana', 'hard', { mayProposeTrade: false })).toEqual({ type: 'roll' });
     expect(decide(state, 'ana', 'hard', { skipTrades: [tradeKey('beto', TROPECO)] })).toEqual({ type: 'roll' });
+  });
+
+  it('a rich bot offers to buy into a group it has started', () => {
+    let state = give(newGame(), 'ana', [VARAL]);
+    state = give(state, 'beto', [FOFOCA]);
+    const offer = decide(state, 'ana', 'medium');
+    expect(offer).toMatchObject({ type: 'proposeTrade', to: 'beto', receive: { properties: [FOFOCA] } });
+    const money = offer?.type === 'proposeTrade' ? offer.give.money : 0;
+    expect(money).toBeGreaterThanOrEqual(1_000);
+    expect(money).toBeLessThanOrEqual(1_500);
+    // A poor bot does not.
+    expect(decide(setCash(state, 'ana', 2_000), 'ana', 'medium')).toEqual({ type: 'roll' });
+  });
+
+  it('offers vary with the random source', () => {
+    let state = give(newGame(), 'ana', [VARAL, FOFOCA]);
+    state = give(state, 'beto', [TROPECO]);
+    const money = (r: number) => {
+      const body = decide(state, 'ana', 'hard', { random: () => r });
+      return body?.type === 'proposeTrade' ? body.give.money : 0;
+    };
+    expect(money(0)).toBeLessThan(money(0.5));
+    expect(money(0)).toBeGreaterThanOrEqual(1_200 * 1.3);
+  });
+
+  it('proposes a swap that completes a group for each side', () => {
+    let state = give(newGame(), 'ana', [VARAL, FOFOCA, BECO]);
+    state = give(state, 'beto', [TROPECO, VIELA]);
+    setCash(state, 'ana', 3_000);
+    const bodies = [0, 0.1, 0.2, 0.3, 0.4].map((r) => decide(state, 'ana', 'hard', { random: () => r }));
+    expect(bodies).toContainEqual(
+      expect.objectContaining({ type: 'proposeTrade', to: 'beto', give: expect.objectContaining({ properties: [BECO] }) }),
+    );
+  });
+
+  it('a bot standing in for an idle person neither accepts nor proposes trades', () => {
+    let state = give(newGame(), 'caio', [BECO]);
+    state = act(state, 'ana', {
+      type: 'proposeTrade',
+      to: 'caio',
+      give: { money: 5_000, properties: [], jailFreeCards: 0 },
+      receive: { money: 0, properties: [BECO], jailFreeCards: 0 },
+    }).state;
+    expect(decide(state, 'caio', 'medium')).toEqual({ type: 'acceptTrade' });
+    expect(decide(state, 'caio', 'medium', { mayTrade: false })).toEqual({ type: 'rejectTrade' });
+
+    let shopping = give(newGame(), 'ana', [VARAL, FOFOCA]);
+    shopping = give(shopping, 'beto', [TROPECO]);
+    expect(decide(shopping, 'ana', 'hard')).toMatchObject({ type: 'proposeTrade' });
+    expect(decide(shopping, 'ana', 'hard', { mayTrade: false })).toEqual({ type: 'roll' });
   });
 
   it('a bot that proposed waits for the answer', () => {
@@ -320,11 +417,16 @@ describe('bot-only games', () => {
     const levelOf = new Map(state.players.map((p, i) => [p.id, levels[i] as BotLevel]));
     let proposedIn = '';
     let actions = 0;
+    const random = { rngState: seed * 7919 };
     while (state.status === 'playing' && actions < maxActions) {
       const id = waitingFor(state)[0] ?? pendingVoters(state)[0];
       if (!id) throw new Error('Nobody to act');
       const turnKey = `${state.round}:${state.currentPlayer}`;
-      const body = decideBotAction(state, id, { level: levelOf.get(id) as BotLevel, mayProposeTrade: proposedIn !== turnKey });
+      const body = decideBotAction(state, id, {
+        level: levelOf.get(id) as BotLevel,
+        mayProposeTrade: proposedIn !== turnKey,
+        random: () => nextRandom(random),
+      });
       if (!body) throw new Error(`Bot ${id} had no action in phase ${getPhase(state)}`);
       if (body.type === 'proposeTrade') proposedIn = turnKey;
       const result = applyAction(state, { ...body, playerId: id } as Action);

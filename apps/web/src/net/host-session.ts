@@ -26,6 +26,7 @@ import { resolveColor, validateProfile } from '../profile/validate';
 import {
   CHAT_HISTORY_SIZE,
   CHAT_MAX_LENGTH,
+  DEFAULT_IDLE_SEC,
   DEFAULT_TAKEOVER_SEC,
   HEARTBEAT_INTERVAL_MS,
   isGuestMessage,
@@ -37,6 +38,7 @@ import {
   type LobbyView,
   type Reaction,
 } from './protocol';
+import { describeClosedTrade } from '../game/text';
 import { generateRoomCode, hostPeerId } from './room-code';
 import { appendLog, appendReaction, cleanAchievements, ViewStore, type HostControls, type Session, type SessionView } from './session';
 import { clearHostRoom, randomId, saveHostRoom, type KeyValueStore, type SavedHostRoom } from './storage';
@@ -55,6 +57,10 @@ interface HostPlayer {
   /** A person who dropped and is being played by a bot. */
   substitute: boolean;
   takeoverAt: number | null;
+  /** A connected person who took too long to play: a bot plays until they touch the screen. */
+  idle: boolean;
+  /** Last time the person acted or touched the screen. */
+  lastActive: number;
 }
 
 /** Pause before a bot acts, on top of the animation of the last action. */
@@ -96,6 +102,10 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
   private takeoverSec: number | null = DEFAULT_TAKEOVER_SEC;
   private botTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly takeoverTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private idleSec: number | null = DEFAULT_IDLE_SEC;
+  private idleTimer: ReturnType<typeof setTimeout> | null = null;
+  /** When the game started waiting for each person it waits for now. */
+  private readonly waitingSince = new Map<string, number>();
   /** Turn ("round:player") in which each bot last proposed a trade. */
   private readonly botTradeTurn = new Map<string, string>();
   /** Trade proposals made by bots, by tradeKey, with the round. */
@@ -132,6 +142,7 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
       this.game = resume.game;
       this.chat = resume.chat;
       this.takeoverSec = resume.takeoverSec === undefined ? DEFAULT_TAKEOVER_SEC : resume.takeoverSec;
+      this.idleSec = resume.idleSec === undefined ? DEFAULT_IDLE_SEC : resume.idleSec;
       this.players = resume.players.map((p) => ({
         ...p,
         bot: p.bot ?? null,
@@ -140,6 +151,8 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
         inVoice: false,
         substitute: false,
         takeoverAt: null,
+        idle: false,
+        lastActive: 0,
       }));
       const me = this.players.find((p) => p.isHost);
       if (me) me.profile = this.options.profile;
@@ -156,6 +169,8 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
           bot: null,
           substitute: false,
           takeoverAt: null,
+          idle: false,
+          lastActive: 0,
         },
       ];
     }
@@ -194,6 +209,7 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
     for (const player of this.players) if (!player.isHost && !player.bot) this.startTakeover(player);
     this.refresh();
     this.scheduleBots();
+    this.armIdle();
   }
 
   // -------------------------------------------------------------------------
@@ -201,6 +217,7 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
   // -------------------------------------------------------------------------
 
   act(action: ActionBody): void {
+    this.touch(this.me());
     const error = this.runAction(this.me().id, action);
     this.update({ error });
   }
@@ -226,6 +243,10 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
 
   clearError(): void {
     this.update({ error: null });
+  }
+
+  markActive(): void {
+    this.touch(this.me());
   }
 
   updateConfig(overrides: ConfigOverrides): void {
@@ -263,6 +284,8 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
       bot: level,
       substitute: false,
       takeoverAt: null,
+      idle: false,
+      lastActive: 0,
     };
     player.profile = this.withFreeColor(player, player.profile);
     this.players.push(player);
@@ -289,6 +312,13 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
     this.refresh();
   }
 
+  setIdleTakeover(seconds: number | null): void {
+    if (seconds !== null && (!Number.isInteger(seconds) || seconds < 5)) return;
+    this.idleSec = seconds;
+    this.refresh();
+    this.armIdle();
+  }
+
   startGame(): void {
     if (this.game) return;
     if (this.players.length < MIN_PLAYERS) {
@@ -305,18 +335,25 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
     this.update({ error: null, log: [] });
     this.botTradeTurn.clear();
     this.botProposals.clear();
+    this.waitingSince.clear();
     for (const player of this.players) {
+      player.idle = false;
       if (!player.isHost && !player.bot && !player.connection) this.startTakeover(player);
     }
     this.refresh();
     this.scheduleBots();
+    this.armIdle();
   }
 
   /** After a game ends, takes everyone back to the waiting room for a new one. */
   backToLobby(): void {
     if (!this.game || this.game.status !== 'finished') return;
     this.game = null;
-    for (const player of this.players) this.clearTakeover(player);
+    for (const player of this.players) {
+      this.clearTakeover(player);
+      player.idle = false;
+    }
+    this.armIdle();
     this.update({ game: null, log: [], error: null });
     this.refresh();
   }
@@ -326,6 +363,7 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
     this.closed = true;
     if (this.heartbeat) clearInterval(this.heartbeat);
     if (this.botTimer) clearTimeout(this.botTimer);
+    if (this.idleTimer) clearTimeout(this.idleTimer);
     for (const timer of this.takeoverTimers.values()) clearTimeout(timer);
     this.takeoverTimers.clear();
     clearHostRoom(this.store);
@@ -354,6 +392,7 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
 
     switch (message.t) {
       case 'action': {
+        this.touch(player);
         const error = this.runAction(player.id, message.action);
         if (error) this.send(connection, { t: 'error', message: error });
         return;
@@ -372,6 +411,9 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
         return;
       case 'react':
         this.postReaction(player.id, message.emoji);
+        return;
+      case 'active':
+        this.touch(player);
         return;
     }
   }
@@ -409,6 +451,8 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
         bot: null,
         substitute: false,
         takeoverAt: null,
+        idle: false,
+        lastActive: 0,
       };
       this.players.push(player);
     }
@@ -420,12 +464,15 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
     this.connectionOwner.set(connection, player.id);
     // Back in time (or after the bot took over): the person plays again right away.
     this.clearTakeover(player);
+    player.idle = false;
+    player.lastActive = this.now();
 
     this.send(connection, { t: 'welcome', playerId: player.id, token: player.token });
     this.send(connection, { t: 'chatHistory', messages: this.chat });
     if (this.game) this.send(connection, { t: 'state', state: this.game, events: [] });
     this.refresh();
     this.scheduleBots();
+    this.armIdle();
   }
 
   private handleClose(connection: Connection): void {
@@ -435,8 +482,12 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
     if (!player || player.connection !== connection) return;
     player.connection = null;
     player.inVoice = false;
+    // A dropped person follows the takeover rule (12.1), not the idle one.
+    player.idle = false;
     this.startTakeover(player);
     this.refresh();
+    this.scheduleBots();
+    this.armIdle();
   }
 
   // -------------------------------------------------------------------------
@@ -473,7 +524,53 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
     const player = this.players.find((p) => p.id === playerId);
     if (!player) return null;
     if (player.bot) return player.bot;
-    return player.substitute ? 'medium' : null;
+    return player.substitute || player.idle ? 'medium' : null;
+  }
+
+  /** The person acted or touched the screen: an idle bot hands control back (REGRAS.md 12.2). */
+  private touch(player: HostPlayer): void {
+    player.lastActive = this.now();
+    if (player.idle) {
+      player.idle = false;
+      this.refresh();
+      this.scheduleBots();
+    }
+    this.armIdle();
+  }
+
+  /**
+   * Idle takeover (REGRAS.md 12.2): a connected person the game has been waiting for longer
+   * than idleSec, without touching the screen, is played by a bot until they come back.
+   */
+  private armIdle(): void {
+    if (this.idleTimer) clearTimeout(this.idleTimer);
+    this.idleTimer = null;
+    const game = this.game;
+    if (!game || game.status !== 'playing' || this.closed || this.idleSec === null) {
+      this.waitingSince.clear();
+      return;
+    }
+    const now = this.now();
+    const waiting = new Set(waitingFor(game));
+    for (const id of [...this.waitingSince.keys()]) if (!waiting.has(id)) this.waitingSince.delete(id);
+    for (const id of waiting) if (!this.waitingSince.has(id)) this.waitingSince.set(id, now);
+
+    const limit = this.idleSec * 1000;
+    let next = Infinity;
+    for (const player of this.players) {
+      const since = this.waitingSince.get(player.id);
+      const watched = !player.bot && !player.substitute && !player.idle && (player.isHost || player.connection !== null);
+      if (since === undefined || !watched) continue;
+      const deadline = Math.max(since, player.lastActive) + limit;
+      if (deadline <= now) {
+        player.idle = true;
+        this.refresh();
+        this.scheduleBots();
+      } else {
+        next = Math.min(next, deadline);
+      }
+    }
+    if (next < Infinity) this.idleTimer = setTimeout(() => this.armIdle(), next - now);
   }
 
   /** If the game waits for a bot, lets it act after `delayMs`. Replaces any pending bot move. */
@@ -502,6 +599,9 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
       level,
       mayProposeTrade: this.botTradeTurn.get(playerId) !== turnKey,
       skipTrades,
+      random: this.random,
+      // Someone who just stepped away keeps their things: the stand-in does not trade.
+      mayTrade: !this.players.find((p) => p.id === playerId)?.idle,
     });
     if (!body) return;
     if (body.type === 'proposeTrade') {
@@ -545,8 +645,21 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
     this.broadcast({ t: 'state', state: result.state, events: result.events });
     this.update({ game: result.state, ...appendLog(this.getView(), result.events) });
     this.persist();
+    for (const event of result.events) {
+      if (event.type === 'tradeAccepted') this.postSystemChat(event.from, describeClosedTrade(result.state, event));
+    }
     this.scheduleBots(this.botDelay(result.events, result.state));
+    this.armIdle();
     return null;
+  }
+
+  /** A message from the game itself, such as a closed deal. */
+  private postSystemChat(about: string, text: string): void {
+    const message: ChatMessage = { id: randomId(6), playerId: about, text, at: this.now(), system: true };
+    this.chat = [...this.chat, message].slice(-CHAT_HISTORY_SIZE);
+    this.broadcast({ t: 'chat', message });
+    this.update({ chat: this.chat });
+    this.persist();
   }
 
   private postChat(playerId: string, text: unknown): void {
@@ -595,6 +708,7 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
       config: this.config,
       started: this.game !== null,
       takeoverSec: this.takeoverSec,
+      idleSec: this.idleSec,
       players: this.players.map((p) => ({
         id: p.id,
         profile: p.profile,
@@ -605,6 +719,7 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
         bot: p.bot,
         substitute: p.substitute,
         takeoverAt: p.takeoverAt,
+        idle: p.idle,
       })),
     };
   }
@@ -627,6 +742,7 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
       game: this.game,
       chat: this.chat,
       takeoverSec: this.takeoverSec,
+      idleSec: this.idleSec,
     });
   }
 

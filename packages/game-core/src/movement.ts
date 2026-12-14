@@ -14,6 +14,7 @@ import {
   ownsWholeGroup,
   type Ctx,
 } from './helpers';
+import { DEFAULT_CONFIG } from './config';
 import { charge, credit } from './money';
 import type { CardDefinition, CardEffect, DeckKind, GameState, PlayerId } from './types';
 
@@ -52,10 +53,15 @@ export function moveSteps(ctx: Ctx, playerId: PlayerId, steps: number): void {
   const to = (((from + steps) % size) + size) % size;
 
   if (steps > 0 && from + steps >= size) {
-    const exact = to === 0 && state.config.houseRules.doubleOnExactStart;
-    const amount = state.config.passStartAmount * (exact ? 2 : 1);
-    credit(ctx, playerId, amount);
-    emit(ctx, { type: 'passedStart', playerId, amount });
+    const exact = to === 0;
+    const pass = state.config.passStartAmount * (exact && state.config.houseRules.doubleOnExactStart ? 2 : 1);
+    // Games saved before the bonus existed get the default.
+    const bonus = exact ? (state.config.exactStartBonus ?? DEFAULT_CONFIG.exactStartBonus) : 0;
+    credit(ctx, playerId, pass + bonus);
+    emit(
+      ctx,
+      bonus > 0 ? { type: 'passedStart', playerId, amount: pass + bonus, bonus } : { type: 'passedStart', playerId, amount: pass },
+    );
   }
 
   player.position = to;

@@ -63,6 +63,7 @@ Escala de valores: os valores clássicos foram divididos por 100 (ex.: 1.500.000
 
 ## 9. Impostos e Largada
 - Passar pela Largada: recebe 2.000 Dólas.
+- Parar exatamente na Largada (com os dados ou com uma carta): recebe mais 1.000 Dólas de bônus, 3.000 no total (adicionada em 2026-12-14). Com a regra da casa do dobro ligada, recebe 4.000 + 1.000.
 - Casas de imposto: Imposto de Renda paga 2.000 Dólas ao banco; Taxa de Luxo paga 1.000 Dólas ao banco.
 - Parada Livre: nada acontece.
 
@@ -72,6 +73,8 @@ Escala de valores: os valores clássicos foram divididos por 100 (ex.: 1.500.000
 - Propriedades com construções não podem ser negociadas até as construções serem vendidas.
 - Propriedades hipotecadas não podem ser negociadas.
 - O outro jogador pode aceitar, recusar ou fazer contraproposta.
+- Os outros jogadores podem acompanhar a proposta na tela, sem interferir (botão "Acompanhar").
+- Quando um negócio fecha, o chat da sala anuncia quem comprou o quê e por quanto.
 
 ## 11. Falência
 - Quem não consegue pagar uma dívida precisa vender construções, hipotecar ou vender imóveis ao banco para levantar dinheiro.
@@ -90,6 +93,9 @@ Escala de valores: os valores clássicos foram divididos por 100 (ex.: 1.500.000
 - Fácil: compra quase tudo o que pode e nunca negocia.
 - Médio: compra com critério, constrói e aceita trocas claramente vantajosas.
 - Difícil: avalia grupos de cor, bloqueia adversários, propõe trocas e mantém reserva de caixa.
+- Médio e difícil propõem compras e trocas (o médio com menos frequência). Quanto mais dinheiro sobrando, mais propostas: um bot rico tenta comprar imóveis dos grupos que já começou.
+- Os bots variam: o quanto oferecem, pedem e aceitam muda um pouco a cada decisão. Para vender o imóvel que completa o grupo de alguém, costumam pedir entre 1,4 e 1,8 vez o preço.
+- Quando uma pessoa faz uma proposta quase boa, o bot muitas vezes responde com uma contraproposta pedindo mais dinheiro. Bots não fazem contraproposta a outros bots.
 - Bots devem seguir exatamente as mesmas regras de um humano.
 - Bots sempre aceitam a proposta de Hora Extra (seção 14).
 
@@ -101,6 +107,14 @@ Escala de valores: os valores clássicos foram divididos por 100 (ex.: 1.500.000
 - Quando a pessoa reconectar (mesmo código de sala e mesmo navegador), ela retoma o controle na hora. Se o bot estiver no meio de uma decisão, ele termina essa decisão antes.
 - Os outros jogadores veem um selo "🤖 jogando pelo bot" no cartão de quem caiu.
 - Em votações (Hora Extra), o bot substituto segue a regra dos bots: aceita.
+
+### 12.2 Bot por inatividade (adicionada em 2026-12-14)
+- Se o jogo estiver esperando uma pessoa conectada (vez dela, lance, decisão, dívida ou resposta a uma proposta) e ela não jogar nem tocar na tela por **30 segundos**, um bot de nível médio joga por ela.
+- Nos últimos 10 segundos, a pessoa vê o aviso "O bot joga por você em 0:08".
+- O bot continua jogando por ela até ela tocar na tela; aí ela retoma o controle na hora.
+- Esse bot não negocia: não faz propostas e recusa as que receber, para ninguém aproveitar a ausência da pessoa.
+- O tempo pode ser ajustado no menu da sala (30 s, 1 min, 2 min ou nunca).
+- Vale também para o anfitrião. Quem caiu segue a regra 12.1.
 
 ## 13. Regras da casa (ligar/desligar na criação da sala)
 - [ ] Dinheiro acumulado na Parada Livre
@@ -244,7 +258,7 @@ A hipoteca de qualquer imóvel rende 50% do preço (seção 6).
 | 5 | Hoje é seu aniversário! | Receba 200 de cada jogador |
 | 6 | Você vendeu o sofá velho pela internet. | Receba 500 |
 | 7 | Uma tia-avó que você nem conhecia deixou uma herança. | Receba 2.000 |
-| 8 | Dia de pagamento! | Avance até a Largada e receba 2.000 |
+| 8 | Dia de pagamento! | Avance até a Largada e receba 3.000 (2.000 + bônus de 1.000 por parar nela) |
 | 9 | O trem chegou na hora certa. | Avance até a estação de metrô mais próxima |
 | 10 | Um amigo rico te deu carona no conversível. | Avance até a Avenida Diamante |
 | 11 | Tem roda de samba hoje! | Avance até o Largo do Chorinho |

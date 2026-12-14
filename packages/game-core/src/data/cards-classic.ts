@@ -9,7 +9,7 @@ const luck: CardDefinition[] = [
   { id: 'luck-05', text: 'Hoje é seu aniversário! Receba 200 de cada jogador.', effect: { type: 'receiveFromEach', amount: 200 } },
   { id: 'luck-06', text: 'Você vendeu o sofá velho pela internet. Receba 500.', effect: { type: 'receive', amount: 500 } },
   { id: 'luck-07', text: 'Uma tia-avó que você nem conhecia deixou uma herança. Receba 2.000.', effect: { type: 'receive', amount: 2_000 } },
-  { id: 'luck-08', text: 'Dia de pagamento! Avance até a Largada e receba 2.000.', effect: { type: 'advanceTo', space: 0 } },
+  { id: 'luck-08', text: 'Dia de pagamento! Avance até a Largada e receba 3.000 (com o bônus de parar nela).', effect: { type: 'advanceTo', space: 0 } },
   { id: 'luck-09', text: 'O trem chegou na hora certa. Avance até a estação de metrô mais próxima.', effect: { type: 'advanceToNearest', kind: 'transit' } },
   { id: 'luck-10', text: 'Um amigo rico te deu carona no conversível. Avance até a Avenida Diamante.', effect: { type: 'advanceTo', space: 37 } },
   { id: 'luck-11', text: 'Tem roda de samba hoje! Avance até o Largo do Chorinho.', effect: { type: 'advanceTo', space: 19 } },

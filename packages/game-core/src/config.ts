@@ -11,6 +11,7 @@ export const JAIL_TURNS_BEFORE_FINE = 2;
 export const DEFAULT_CONFIG: GameConfig = {
   startingMoney: 15_000,
   passStartAmount: 2_000,
+  exactStartBonus: 1_000,
   jailFine: 500,
   houseRules: {
     freeParkingJackpot: false,
@@ -28,6 +29,7 @@ export const DEFAULT_CONFIG: GameConfig = {
 export interface ConfigOverrides {
   startingMoney?: number;
   passStartAmount?: number;
+  exactStartBonus?: number;
   jailFine?: number;
   houseRules?: Partial<HouseRules>;
   overtime?: Partial<OvertimeConfig>;
@@ -38,6 +40,7 @@ export function createConfig(overrides: ConfigOverrides = {}): GameConfig {
   const config: GameConfig = {
     startingMoney: overrides.startingMoney ?? DEFAULT_CONFIG.startingMoney,
     passStartAmount: overrides.passStartAmount ?? DEFAULT_CONFIG.passStartAmount,
+    exactStartBonus: overrides.exactStartBonus ?? DEFAULT_CONFIG.exactStartBonus,
     jailFine: overrides.jailFine ?? DEFAULT_CONFIG.jailFine,
     houseRules: { ...DEFAULT_CONFIG.houseRules, ...overrides.houseRules },
     overtime: { ...DEFAULT_CONFIG.overtime, ...overrides.overtime },
@@ -54,6 +57,7 @@ export function validateConfig(config: GameConfig): void {
   const problems: string[] = [];
   if (!isPositiveInt(config.startingMoney)) problems.push('startingMoney');
   if (!Number.isInteger(config.passStartAmount) || config.passStartAmount < 0) problems.push('passStartAmount');
+  if (!Number.isInteger(config.exactStartBonus) || config.exactStartBonus < 0) problems.push('exactStartBonus');
   if (!Number.isInteger(config.jailFine) || config.jailFine < 0) problems.push('jailFine');
   const short = config.houseRules.shortModeRounds;
   if (short !== null && !isPositiveInt(short)) problems.push('houseRules.shortModeRounds');

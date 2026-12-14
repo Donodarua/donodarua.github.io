@@ -20,7 +20,8 @@ function fakeTimers() {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
 }
 
-async function openHost(network: MemoryNetwork, store: KeyValueStore = memoryStore()) {
+/** `idleSec` null: these tests wait on purpose, so the idle takeover (12.2) is off unless asked. */
+async function openHost(network: MemoryNetwork, store: KeyValueStore = memoryStore(), idleSec: number | null = null) {
   const host = new HostSession({
     transport: network.transport(),
     store,
@@ -28,6 +29,7 @@ async function openHost(network: MemoryNetwork, store: KeyValueStore = memorySto
     botDelay: () => 100,
   });
   await host.start();
+  host.setIdleTakeover(idleSec);
   cleanup.push(() => host.leave());
   return host;
 }
@@ -183,5 +185,92 @@ describe('stand-in bot for someone who dropped (REGRAS.md 12.1)', () => {
     await vi.advanceTimersByTimeAsync(0);
     const seen = betoView.getView().lobby?.players[2]?.takeoverAt ?? 0;
     expect(Math.abs(seen - (Date.now() + 60_000))).toBeLessThan(50);
+  });
+});
+
+describe('idle takeover (REGRAS.md 12.2)', () => {
+  async function gameWithGuest() {
+    fakeTimers();
+    const network = new MemoryNetwork();
+    const host = await openHost(network, memoryStore(), 30);
+    const guest = await join(network, host.getView().code, 'Beto');
+    host.startGame();
+    await vi.advanceTimersByTimeAsync(0);
+    return { host, guest };
+  }
+  const lobbyPlayer = (host: HostSession, i: number) => host.getView().lobby!.players[i]!;
+
+  it('after 30 s without playing, a bot plays for the person', async () => {
+    const { host } = await gameWithGuest();
+    expect(host.getView().game!.currentPlayer).toBe(0); // Ana (the host) plays first
+    await vi.advanceTimersByTimeAsync(29_000);
+    expect(lobbyPlayer(host, 0).idle).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(lobbyPlayer(host, 0).idle).toBe(true);
+    await vi.advanceTimersByTimeAsync(20_000);
+    // The bot rolled for Ana and the game went on.
+    expect(host.getView().game!.players[0]!.position !== 0 || host.getView().game!.currentPlayer !== 0).toBe(true);
+  });
+
+  it('touching the screen resets the clock and takes control back', async () => {
+    const { host } = await gameWithGuest();
+    await vi.advanceTimersByTimeAsync(20_000);
+    host.markActive();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(lobbyPlayer(host, 0).idle).toBe(false);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(lobbyPlayer(host, 0).idle).toBe(true);
+    host.markActive();
+    expect(lobbyPlayer(host, 0).idle).toBe(false);
+  });
+
+  it('a guest who touches the screen tells the host', async () => {
+    const { host, guest } = await gameWithGuest();
+    // Ana plays her turn so the game waits for Beto.
+    while (host.getView().game!.currentPlayer === 0 && host.getView().game!.status === 'playing') {
+      const state = host.getView().game!;
+      if (state.debts.length > 0) host.act({ type: 'declareBankruptcy' });
+      else if (state.pendingBuy !== null) host.act({ type: 'declineBuy' });
+      else if (!state.turn.hasRolled || state.turn.canRollAgain) host.act({ type: 'roll' });
+      else host.act({ type: 'endTurn' });
+    }
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(lobbyPlayer(host, 1).idle).toBe(true);
+    guest.markActive();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(lobbyPlayer(host, 1).idle).toBe(false);
+  });
+
+  it('with "never", the game waits', async () => {
+    const { host } = await gameWithGuest();
+    host.setIdleTakeover(null);
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(lobbyPlayer(host, 0).idle).toBe(false);
+    expect(host.getView().game!.turn.hasRolled).toBe(false);
+  });
+});
+
+describe('closed deals in the chat', () => {
+  it('the chat says who bought what', async () => {
+    fakeTimers();
+    const network = new MemoryNetwork();
+    const host = await openHost(network);
+    const guest = await join(network, host.getView().code, 'Beto');
+    host.startGame();
+    await vi.advanceTimersByTimeAsync(0);
+    const [ana, beto] = host.getView().game!.players;
+    // Give Beto a property directly (test setup), then Ana buys it.
+    (host as unknown as { game: { properties: { owner: string | null }[] } }).game.properties[1]!.owner = beto!.id;
+    host.act({
+      type: 'proposeTrade',
+      to: beto!.id,
+      give: { money: 900, properties: [], jailFreeCards: 0 },
+      receive: { money: 0, properties: [1], jailFreeCards: 0 },
+    });
+    guest.act({ type: 'acceptTrade' });
+    await vi.advanceTimersByTimeAsync(0);
+    const last = guest.getView().chat.at(-1)!;
+    expect(last.system).toBe(true);
+    expect(last.text).toMatch(new RegExp(`^🤝 Negócio fechado: ${ana!.name} comprou .+ de ${beto!.name} por D\\$ 900\\.$`));
   });
 });
