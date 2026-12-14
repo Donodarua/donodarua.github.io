@@ -20,6 +20,8 @@ import { setMusicWanted, unlockAudio } from '../game/sound';
 import { EventText, eventRowClass } from '../components/game/EventText';
 import { useAnimatedGame } from '../hooks/useAnimatedGame';
 import { useLiveReactions } from '../hooks/useLiveReactions';
+import { useTurnAlert } from '../hooks/useTurnAlert';
+import { isTyping, SHORTCUTS, shortcutFor } from '../game/shortcuts';
 import type { HostSession } from '../net/host-session';
 import { downloadRecording } from '../net/recording';
 import type { Session, SessionView } from '../net/session';
@@ -44,6 +46,8 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
   const reactions = useLiveReactions(view.reactions);
   const [space, setSpace] = useState<number | null>(null);
   const [owner, setOwner] = useState<string | null>(null);
+
+  useTurnAlert(state, myId, anim.animating);
 
   useEffect(() => {
     setMusicWanted(true);
@@ -83,6 +87,30 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
       setSheet('trade');
     }
   }, [tradeKey, trade?.to, myId, setSheet]);
+
+  // Keyboard shortcuts on a computer (game/shortcuts.ts).
+  const keyState = useRef({ state, myId, sheet, space, animating: anim.animating, act, setSheet });
+  keyState.current = { state, myId, sheet, space, animating: anim.animating, act, setSheet };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const k = keyState.current;
+      if (!k.state || !k.myId || e.ctrlKey || e.metaKey || e.altKey || e.repeat || isTyping(e.target)) return;
+      // Enter and Space on a focused button already press it.
+      if ((e.key === 'Enter' || e.key === ' ') && e.target instanceof HTMLElement && e.target.closest('button, a, summary')) return;
+      const result = shortcutFor(e.key, k.state, k.myId);
+      if (!result) return;
+      if (result.kind === 'sheet') {
+        e.preventDefault();
+        k.setSheet(k.sheet === result.sheet ? null : result.sheet);
+        return;
+      }
+      if (k.sheet !== null || k.space !== null || k.animating) return;
+      e.preventDefault();
+      k.act(result.body);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   if (!state || !myId) return null;
 
@@ -165,6 +193,21 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
               </li>
             ))}
         </ol>
+        <details className="mt-2 rounded-lg bg-stone-800/60 px-3 py-2 text-xs text-stone-400">
+          <summary className="cursor-pointer font-semibold text-stone-300">⌨️ Atalhos do teclado</summary>
+          <ul className="mt-1 flex flex-col gap-0.5">
+            {SHORTCUTS.map((s) => (
+              <li key={s.label}>
+                {s.keys.map((key) => (
+                  <kbd key={key} className="mr-1 rounded bg-stone-700 px-1 font-mono text-stone-200">
+                    {key}
+                  </kbd>
+                ))}
+                {s.label}
+              </li>
+            ))}
+          </ul>
+        </details>
       </aside>
 
       <SpaceSheet state={state} index={space} looks={looks} onClose={() => setSpace(null)} />

@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { confirmThen } from '../components/ConfirmDialog';
 import type { GameSheet } from '../components/board/CenterPanel';
 import { ChatPanel } from '../components/Chat';
 import { ReactionTray } from '../components/game/Reactions';
@@ -99,7 +100,7 @@ export function Room({ session, host, transport, onLeave, onEditProfile }: RoomP
     const message = host
       ? 'Encerrar a sala? A partida acaba para todos.'
       : 'Sair da sala? Você pode voltar depois com o mesmo código.';
-    if (window.confirm(message)) onLeave();
+    confirmThen({ title: message, confirmLabel: host ? 'Encerrar' : 'Sair', tone: 'danger' }, onLeave);
   };
 
   const inGame = view.game !== null && view.myId !== null;

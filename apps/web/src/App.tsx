@@ -1,6 +1,7 @@
 import type { CareerRecord } from '@dono-da-rua/game-core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AchievementToast } from './components/AchievementToast';
+import { ConfirmHost } from './components/ConfirmDialog';
 import { trackCareer } from './game/career-tracker';
 import { GuestSession } from './net/guest-session';
 import { HostSession } from './net/host-session';
@@ -82,6 +83,7 @@ export function App() {
     <>
       <AchievementToast queue={toasts} onDone={nextToast} />
       <UpdateBanner inRoom={room !== null} />
+      <ConfirmHost />
     </>
   );
 

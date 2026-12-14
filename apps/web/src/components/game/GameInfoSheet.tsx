@@ -3,6 +3,7 @@ import type { ActionBody, GameEvent, GameState } from '@dono-da-rua/game-core';
 import { money } from '../../game/text';
 import { EventText, eventRowClass } from './EventText';
 import { BottomSheet } from '../BottomSheet';
+import { confirmThen } from '../ConfirmDialog';
 
 interface GameInfoSheetProps {
   state: GameState;
@@ -37,7 +38,12 @@ export function GameInfoSheet({ state, myId, log, act, onClose, onDownloadRecord
             {canPropose && (
               <button
                 type="button"
-                onClick={() => window.confirm('Propor a Hora Extra para todos?') && act({ type: 'proposeOvertime' })}
+                onClick={() =>
+                  confirmThen(
+                    { title: 'Propor a Hora Extra para todos?', message: 'Ela só começa se todos aceitarem.', confirmLabel: 'Propor' },
+                    () => act({ type: 'proposeOvertime' }),
+                  )
+                }
                 className="min-h-11 rounded-xl bg-stone-700 font-semibold"
               >
                 Propor Hora Extra

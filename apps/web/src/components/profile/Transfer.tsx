@@ -3,6 +3,7 @@ import type { CareerRecord } from '@dono-da-rua/game-core';
 import { useState } from 'react';
 import { exportProfile, importProfile } from '../../profile/share';
 import type { Profile } from '../../profile/types';
+import { askConfirm } from '../ConfirmDialog';
 
 interface TransferProps {
   profile: Profile;
@@ -60,11 +61,14 @@ export function Transfer({ profile, career, canExport, onImport }: TransferProps
       setMessage(result.message);
       return;
     }
-    const ok = window.confirm(
-      `Trocar o perfil deste aparelho pelo de "${result.profile.name}"? ` +
+    const ok = await askConfirm({
+      title: `Trocar o perfil deste aparelho pelo de "${result.profile.name}"?`,
+      message:
         `Vêm junto ${result.career.achievements.length} conquistas e ${result.career.stats.gamesPlayed} partidas. ` +
         'O perfil atual deste aparelho será substituído.',
-    );
+      confirmLabel: 'Trocar',
+      tone: 'danger',
+    });
     if (ok) onImport(result.profile, result.career);
   };
 

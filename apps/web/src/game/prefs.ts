@@ -42,3 +42,6 @@ export function usePref<T>(pref: Pref<T>): T {
 /** End the turn by itself a few seconds after there is nothing left to do. */
 export const autoEndTurn = createPref('auto-end-turn', true);
 export const AUTO_END_SECONDS = 3;
+
+/** Vibrate the phone (and blink the tab title) when the game waits for this player. */
+export const turnAlert = createPref('turn-alert', true);

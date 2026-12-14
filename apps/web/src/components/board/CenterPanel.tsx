@@ -15,6 +15,7 @@ import { AUTO_END_SECONDS, autoEndTurn, usePref } from '../../game/prefs';
 import type { PlayerLook } from '../../game/players';
 import { money, playerName, spaceName } from '../../game/text';
 import type { AnimatedView } from '../../hooks/useAnimatedGame';
+import { confirmThen } from '../ConfirmDialog';
 import { Avatar } from '../PlayerCard';
 import { Dice } from './Dice';
 
@@ -78,11 +79,18 @@ export function CenterPanel({ state, myId, looks, anim, act, openSheet, paused }
             key="bk"
             tone="danger"
             onClick={() =>
-              window.confirm(
-                canRaise >= owed
-                  ? `Você ainda consegue levantar até ${money(canRaise)}. Declarar falência mesmo assim?`
-                  : 'Declarar falência? Você sai da partida.',
-              ) && act({ type: 'declareBankruptcy' })
+              confirmThen(
+                {
+                  title: 'Declarar falência?',
+                  message:
+                    canRaise >= owed
+                      ? `Você ainda consegue levantar até ${money(canRaise)}. Se falir, sai da partida.`
+                      : 'Você sai da partida.',
+                  confirmLabel: 'Falir',
+                  tone: 'danger',
+                },
+                () => act({ type: 'declareBankruptcy' }),
+              )
             }
           >
             Falir
