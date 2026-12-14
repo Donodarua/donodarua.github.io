@@ -1,3 +1,4 @@
+import { emptyChronicle } from './chronicle';
 import { DEFAULT_CONFIG, MAX_PLAYERS, MIN_PLAYERS, validateConfig } from './config';
 import { CLASSIC_RULESET } from './data';
 import { deepClone, isOwnable } from './helpers';
@@ -39,7 +40,7 @@ export function createGame(options: CreateGameOptions): GameState {
     setback: shuffle(rng, ruleset.decks.setback.map((c) => c.id)),
   };
 
-  return {
+  const state: GameState = {
     gameId: options.id ?? `seed-${options.seed}`,
     ruleset,
     config,
@@ -73,4 +74,6 @@ export function createGame(options: CreateGameOptions): GameState {
     winners: [],
     endReason: null,
   };
+  state.chronicle = emptyChronicle(state);
+  return state;
 }

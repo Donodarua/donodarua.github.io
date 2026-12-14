@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Board } from '../components/board/Board';
 import { EventText, eventRowClass } from '../components/game/EventText';
 import { PlayersBar } from '../components/game/PlayersBar';
+import { Retrospective } from '../components/game/Retrospective';
 import { playerLooks } from '../game/players';
 import { useAnimatedGame } from '../hooks/useAnimatedGame';
 import type { LobbyView } from '../net/protocol';
@@ -162,6 +163,7 @@ export function Replay({ recording, onClose }: ReplayProps) {
           ))}
         </ol>
       </div>
+      {state.status === 'finished' && <Retrospective state={state} looks={looks} />}
     </main>
   );
 }

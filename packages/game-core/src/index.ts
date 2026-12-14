@@ -66,3 +66,13 @@ export {
   type BotOptions,
 } from './bot';
 export { replayGame, ReplayError, type ReplayStep } from './replay';
+export {
+  assetsValue,
+  emptyChronicle,
+  highlights,
+  recordChronicle,
+  type Chronicle,
+  type ChronicleDeal,
+  type ChronicleRent,
+  type Highlight,
+} from './chronicle';

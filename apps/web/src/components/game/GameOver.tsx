@@ -3,6 +3,7 @@ import { netWorth, type GameState } from '@dono-da-rua/game-core';
 import type { PlayerLook } from '../../game/players';
 import { END_REASON, money } from '../../game/text';
 import { Avatar, PlayerName } from '../PlayerCard';
+import { Retrospective } from './Retrospective';
 
 interface GameOverProps {
   state: GameState;
@@ -23,7 +24,7 @@ export function GameOver({ state, looks, isHost, onBackToLobby, onLeave, onDownl
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4">
-      <div className="animate-card-in flex max-h-[90dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-3xl border-2 border-amber-400 bg-stone-900 p-6 text-center shadow-2xl">
+      <div className="animate-card-in flex max-h-[90dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-3xl border-2 border-amber-400 bg-stone-900 p-6 text-center shadow-2xl">
         <p className="text-5xl">🏆</p>
         <div className="flex flex-col items-center gap-2">
           {winners.map((w) => (
@@ -54,6 +55,8 @@ export function GameOver({ state, looks, isHost, onBackToLobby, onLeave, onDownl
             );
           })}
         </ol>
+
+        <Retrospective state={state} looks={looks} />
 
         {isHost ? (
           <div className="flex flex-col gap-2">

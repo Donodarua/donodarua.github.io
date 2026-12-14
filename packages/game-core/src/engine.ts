@@ -1,4 +1,5 @@
 // applyAction: the single entry point the host uses to validate and run every action.
+import { recordChronicle } from './chronicle';
 import { payDebt, declareBankruptcy } from './debt';
 import { alivePlayers, currentPlayer, deepClone, RuleError, type Ctx } from './helpers';
 import { proposeOvertime, voteOvertime } from './overtime';
@@ -38,6 +39,7 @@ export function applyAction(state: GameState, action: Action, options: ApplyOpti
   try {
     dispatch(ctx, action);
     settle(ctx);
+    recordChronicle(draft, ctx.events);
   } catch (error) {
     if (error instanceof RuleError) {
       return { ok: false, error: { code: error.code, message: error.message } };

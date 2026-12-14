@@ -1,5 +1,6 @@
 // Core data types. Everything here must stay JSON-serializable: the host sends the
 // whole GameState to the guests after every action.
+import type { Chronicle } from './chronicle';
 
 export type PlayerId = string;
 export type DeckKind = 'luck' | 'setback';
@@ -198,6 +199,8 @@ export interface GameState {
   status: 'playing' | 'finished';
   winners: PlayerId[];
   endReason: EndReason | null;
+  /** The game's diary for the retrospective (absent in games saved by older versions). */
+  chronicle?: Chronicle;
 }
 
 export type Phase =
