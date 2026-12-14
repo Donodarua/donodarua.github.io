@@ -1,6 +1,7 @@
 // "Partida" sheet: Hora Extra, the rules of this room and the event log.
 import type { ActionBody, GameEvent, GameState } from '@dono-da-rua/game-core';
 import { money } from '../../game/text';
+import { AUCTION_LIMIT_CHOICES, auctionLimit, autoBuy, autoEndTurn, turnAlert, usePref, type Pref } from '../../game/prefs';
 import { EventText, eventRowClass } from './EventText';
 import { BottomSheet } from '../BottomSheet';
 import { confirmThen } from '../ConfirmDialog';
@@ -65,6 +66,8 @@ export function GameInfoSheet({ state, myId, log, act, onClose, onDownloadRecord
           {rules.shortModeRounds !== null && <span>⏳ Modo curto: termina na rodada {rules.shortModeRounds}</span>}
         </section>
 
+        <DevicePrefs />
+
         {onDownloadRecording && (
           <button type="button" onClick={onDownloadRecording} className="min-h-11 rounded-xl bg-stone-800 font-semibold">
             💾 Baixar a gravação da partida
@@ -87,5 +90,42 @@ export function GameInfoSheet({ state, myId, log, act, onClose, onDownloadRecord
         </section>
       </div>
     </BottomSheet>
+  );
+}
+
+function Toggle({ pref, label }: { pref: Pref<boolean>; label: string }) {
+  const on = usePref(pref);
+  return (
+    <label className="flex min-h-11 items-center gap-3">
+      <input type="checkbox" checked={on} onChange={(e) => pref.set(e.target.checked)} className="h-5 w-5 accent-amber-400" />
+      <span>{label}</span>
+    </label>
+  );
+}
+
+/** Choices saved on this device only (they do not change the game for the others). */
+function DevicePrefs() {
+  const limit = usePref(auctionLimit);
+  return (
+    <section className="flex flex-col gap-1 rounded-xl bg-stone-800 p-3 text-stone-200">
+      <h3 className="font-bold text-stone-100">📱 Neste aparelho</h3>
+      <Toggle pref={turnAlert} label="Avisar quando for a minha vez (vibrar e piscar a aba)" />
+      <Toggle pref={autoEndTurn} label="Passar a vez sozinho quando não houver mais nada a fazer" />
+      <Toggle pref={autoBuy} label="Comprar sozinho o imóvel livre em que eu cair, se tiver dinheiro" />
+      <label className="flex min-h-11 items-center justify-between gap-3">
+        <span>Nos leilões, passar sozinho</span>
+        <select
+          value={limit === null ? 'off' : String(limit)}
+          onChange={(e) => auctionLimit.set(e.target.value === 'off' ? null : Number(e.target.value))}
+          className="min-h-10 rounded-lg bg-stone-700 px-2"
+        >
+          {AUCTION_LIMIT_CHOICES.map((choice) => (
+            <option key={String(choice)} value={choice === null ? 'off' : String(choice)}>
+              {choice === null ? 'nunca' : choice === 0 ? 'em todos' : `acima de ${money(choice)}`}
+            </option>
+          ))}
+        </select>
+      </label>
+    </section>
   );
 }

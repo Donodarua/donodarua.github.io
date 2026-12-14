@@ -21,6 +21,10 @@ import { EventText, eventRowClass } from '../components/game/EventText';
 import { useAnimatedGame } from '../hooks/useAnimatedGame';
 import { useLiveReactions } from '../hooks/useLiveReactions';
 import { useTurnAlert } from '../hooks/useTurnAlert';
+import { useAwaySummary } from '../hooks/useAwaySummary';
+import { AwaySummaryCard } from '../components/game/AwaySummaryCard';
+import { AUTO_DECISION_MS, autoDecision } from '../game/auto-decisions';
+import { auctionLimit, autoBuy, usePref } from '../game/prefs';
 import { isTyping, SHORTCUTS, shortcutFor } from '../game/shortcuts';
 import type { HostSession } from '../net/host-session';
 import { downloadRecording } from '../net/recording';
@@ -48,6 +52,9 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
   const [owner, setOwner] = useState<string | null>(null);
 
   useTurnAlert(state, myId, anim.animating);
+  const [away, closeAway] = useAwaySummary(view);
+  const buyAlone = usePref(autoBuy);
+  const limit = usePref(auctionLimit);
 
   useEffect(() => {
     setMusicWanted(true);
@@ -87,6 +94,16 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
       setSheet('trade');
     }
   }, [tradeKey, trade?.to, myId, setSheet]);
+
+  // Decisions taken ahead of time on this device (buy alone, pass in auctions above a limit).
+  useEffect(() => {
+    if (!state || !myId || anim.animating) return;
+    const body = autoDecision(state, myId, { autoBuy: buyAlone, auctionLimit: limit });
+    if (!body) return;
+    const timer = window.setTimeout(() => act(body), AUTO_DECISION_MS);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, myId, anim.animating, buyAlone, limit]);
 
   // Keyboard shortcuts on a computer (game/shortcuts.ts).
   const keyState = useRef({ state, myId, sheet, space, animating: anim.animating, act, setSheet });
@@ -241,6 +258,7 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
       {sheet === 'log' && <GameInfoSheet state={state} myId={myId} log={view.log} act={act} onClose={() => setSheet(null)} onDownloadRecording={saveRecording} />}
 
       <OvertimeVote state={state} myId={myId} act={act} />
+      {away && state.status === 'playing' && <AwaySummaryCard state={state} summary={away} onClose={closeAway} />}
       {!anim.animating && (
         <GameOver
           state={state}

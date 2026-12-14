@@ -45,3 +45,9 @@ export const AUTO_END_SECONDS = 3;
 
 /** Vibrate the phone (and blink the tab title) when the game waits for this player. */
 export const turnAlert = createPref('turn-alert', true);
+
+/** Buy a free property by itself when this player lands on it and has the money. */
+export const autoBuy = createPref('auto-buy', false);
+/** Pass by itself in auctions once the next bid would go over this (0 = pass in all; null = off). */
+export const auctionLimit = createPref<number | null>('auction-limit', null);
+export const AUCTION_LIMIT_CHOICES: readonly (number | null)[] = [null, 0, 2_000, 5_000, 10_000, 20_000];
