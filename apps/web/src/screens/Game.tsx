@@ -21,6 +21,7 @@ import { EventText, eventRowClass } from '../components/game/EventText';
 import { useAnimatedGame } from '../hooks/useAnimatedGame';
 import { useLiveReactions } from '../hooks/useLiveReactions';
 import type { HostSession } from '../net/host-session';
+import { downloadRecording } from '../net/recording';
 import type { Session, SessionView } from '../net/session';
 
 /** Space kept free under the board on a phone: event feed, gaps and the bottom bar. */
@@ -48,6 +49,13 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
     setMusicWanted(true);
     return () => setMusicWanted(false);
   }, []);
+
+  const saveRecording = host
+    ? () => {
+        const recording = host.getRecording();
+        if (recording) downloadRecording(recording);
+      }
+    : undefined;
 
   const act = (body: ActionBody) => {
     unlockAudio();
@@ -187,7 +195,7 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
           }}
         />
       )}
-      {sheet === 'log' && <GameInfoSheet state={state} myId={myId} log={view.log} act={act} onClose={() => setSheet(null)} />}
+      {sheet === 'log' && <GameInfoSheet state={state} myId={myId} log={view.log} act={act} onClose={() => setSheet(null)} onDownloadRecording={saveRecording} />}
 
       <OvertimeVote state={state} myId={myId} act={act} />
       {!anim.animating && (
@@ -197,6 +205,7 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
           isHost={host !== null}
           onBackToLobby={() => host?.backToLobby()}
           onLeave={onLeave}
+          onDownloadRecording={saveRecording}
         />
       )}
     </div>

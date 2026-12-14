@@ -10,9 +10,10 @@ interface GameOverProps {
   isHost: boolean;
   onBackToLobby: () => void;
   onLeave: () => void;
+  onDownloadRecording?: (() => void) | undefined;
 }
 
-export function GameOver({ state, looks, isHost, onBackToLobby, onLeave }: GameOverProps) {
+export function GameOver({ state, looks, isHost, onBackToLobby, onLeave, onDownloadRecording }: GameOverProps) {
   if (state.status !== 'finished') return null;
   const ranking = [...state.players].sort((a, b) => {
     if (a.bankrupt !== b.bankrupt) return a.bankrupt ? 1 : -1;
@@ -59,6 +60,11 @@ export function GameOver({ state, looks, isHost, onBackToLobby, onLeave }: GameO
             <button type="button" onClick={onBackToLobby} className="min-h-12 rounded-xl bg-amber-400 font-bold text-stone-900">
               Jogar de novo (voltar à sala)
             </button>
+            {onDownloadRecording && (
+              <button type="button" onClick={onDownloadRecording} className="min-h-11 rounded-xl bg-stone-700">
+                💾 Baixar a gravação
+              </button>
+            )}
             <button type="button" onClick={onLeave} className="min-h-11 rounded-xl bg-stone-700">
               Encerrar a sala
             </button>

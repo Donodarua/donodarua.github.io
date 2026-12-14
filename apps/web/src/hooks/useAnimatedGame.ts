@@ -39,7 +39,7 @@ function reducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 }
 
-export function useAnimatedGame(view: SessionView): AnimatedView {
+export function useAnimatedGame(view: Pick<SessionView, 'game' | 'log' | 'logSeq'>): AnimatedView {
   const state = view.game;
   const [positions, setPositions] = useState(() => realPositions(state));
   const [dice, setDice] = useState<AnimatedView['dice']>(null);

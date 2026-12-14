@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { PlayerCard } from '../components/PlayerCard';
 import { InstallCard } from '../pwa/InstallCard';
 import { normalizeRoomCode, ROOM_CODE_LENGTH } from '../net/room-code';
+import { parseRecording, type GameRecording } from '../net/recording';
 import type { Profile } from '../profile/types';
 
 interface HomeProps {
@@ -15,10 +16,23 @@ interface HomeProps {
   onCreate: () => void;
   onResume: () => void;
   onJoin: (code: string) => void;
+  onReplay: (recording: GameRecording) => void;
 }
 
-export function Home({ profile, career, initialCode, savedRoomCode, notice, onEditProfile, onCreate, onResume, onJoin }: HomeProps) {
+export function Home({ profile, career, initialCode, savedRoomCode, notice, onEditProfile, onCreate, onResume, onJoin, onReplay }: HomeProps) {
   const [code, setCode] = useState(initialCode);
+  const [replayError, setReplayError] = useState<string | null>(null);
+
+  const openRecording = async (file: File | undefined) => {
+    if (!file) return;
+    const recording = parseRecording(await file.text());
+    if (recording) {
+      setReplayError(null);
+      onReplay(recording);
+    } else {
+      setReplayError('Este arquivo não é uma gravação do Dono da Rua.');
+    }
+  };
   const normalized = normalizeRoomCode(code);
 
   return (
@@ -94,6 +108,22 @@ export function Home({ profile, career, initialCode, savedRoomCode, notice, onEd
           </button>
         </div>
       </form>
+
+      <section className="flex flex-col gap-2">
+        <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-stone-800 text-sm font-semibold text-stone-200">
+          🎬 Ver a gravação de uma partida
+          <input
+            type="file"
+            accept="application/json,.json"
+            className="sr-only"
+            onChange={(e) => {
+              void openRecording(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+        </label>
+        {replayError && <p className="text-center text-sm text-red-300">{replayError}</p>}
+      </section>
 
       <InstallCard />
     </main>

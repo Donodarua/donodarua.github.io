@@ -10,9 +10,11 @@ interface GameInfoSheetProps {
   log: GameEvent[];
   act: (body: ActionBody) => void;
   onClose: () => void;
+  /** Host only: saves the recording of this game as a file. */
+  onDownloadRecording?: (() => void) | undefined;
 }
 
-export function GameInfoSheet({ state, myId, log, act, onClose }: GameInfoSheetProps) {
+export function GameInfoSheet({ state, myId, log, act, onClose, onDownloadRecording }: GameInfoSheetProps) {
   const { config } = state;
   const rules = config.houseRules;
   const me = state.players.find((p) => p.id === myId);
@@ -56,6 +58,12 @@ export function GameInfoSheet({ state, myId, log, act, onClose }: GameInfoSheetP
           <span>{rules.noRentWhileOwnerJailed ? '✅' : '❌'} Dono preso não cobra aluguel</span>
           {rules.shortModeRounds !== null && <span>⏳ Modo curto: termina na rodada {rules.shortModeRounds}</span>}
         </section>
+
+        {onDownloadRecording && (
+          <button type="button" onClick={onDownloadRecording} className="min-h-11 rounded-xl bg-stone-800 font-semibold">
+            💾 Baixar a gravação da partida
+          </button>
+        )}
 
         <section className="flex flex-col gap-1">
           <h3 className="font-bold">Acontecimentos</h3>

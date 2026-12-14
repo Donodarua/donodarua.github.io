@@ -11,7 +11,9 @@ import { browserStore, loadHostRoom, loadIdentity } from './net/storage';
 import { emptyProfile, loadCareer, loadProfile, saveCareer, saveProfile } from './profile/storage';
 import type { Profile } from './profile/types';
 import { UpdateBanner } from './pwa/UpdateBanner';
+import type { GameRecording } from './net/recording';
 import { Home } from './screens/Home';
+import { Replay } from './screens/Replay';
 import { ProfileScreen } from './screens/Profile';
 import { Room } from './screens/Room';
 
@@ -47,6 +49,7 @@ export function App() {
   const [editing, setEditing] = useState(false);
   const [room, setRoom] = useState<ActiveRoom | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [replay, setReplay] = useState<GameRecording | null>(null);
   const initialCode = useMemo(codeFromUrl, []);
   const savedRoom = room ? null : loadHostRoom(browserStore);
   const autoJoined = useRef(false);
@@ -145,6 +148,8 @@ export function App() {
     setRoom(null);
   };
 
+  if (replay) return <Replay recording={replay} onClose={() => setReplay(null)} />;
+
   if (room) {
     return (
       <>
@@ -172,6 +177,7 @@ export function App() {
       onCreate={() => openHost(false)}
       onResume={() => openHost(true)}
       onJoin={join}
+      onReplay={setReplay}
     />
     {toast}
     </>
