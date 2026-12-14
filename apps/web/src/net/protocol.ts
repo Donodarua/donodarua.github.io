@@ -1,6 +1,7 @@
 // Messages exchanged between the host and the guests.
 import type { ActionBody, BotLevel, GameConfig, GameEvent, GameState } from '@dono-da-rua/game-core';
 import type { Profile } from '../profile/types';
+import type { PatchOp } from './state-patch';
 
 export const HEARTBEAT_INTERVAL_MS = 3_000;
 export const HOST_LOST_AFTER_MS = 10_000;
@@ -70,21 +71,35 @@ export interface Reaction {
 }
 
 export type GuestMessage =
-  | { t: 'hello'; playerId: string | null; token: string | null; profile: Profile; voiceId: string; achievements?: string[] }
+  | {
+      t: 'hello';
+      playerId: string | null;
+      token: string | null;
+      profile: Profile;
+      voiceId: string;
+      achievements?: string[];
+      /** The guest understands state patches. */
+      patches?: boolean;
+    }
   | { t: 'updateProfile'; profile: Profile; achievements?: string[] }
   | { t: 'action'; action: ActionBody }
   | { t: 'chat'; text: string }
   | { t: 'voice'; inVoice: boolean }
   | { t: 'react'; emoji: string }
   /** The person touched the screen: they are playing (and take back control from an idle bot). */
-  | { t: 'active' };
+  | { t: 'active' }
+  /** The guest missed a patch and needs the whole state again. */
+  | { t: 'resync' };
 
 export type RejectReason = 'full' | 'started' | 'invalidProfile';
 
 export type HostMessage =
   | { t: 'welcome'; playerId: string; token: string }
   | { t: 'lobby'; lobby: LobbyView }
-  | { t: 'state'; state: GameState; events: GameEvent[] }
+  /** The whole game state. `v` counts states sent (absent from old hosts). */
+  | { t: 'state'; state: GameState; events: GameEvent[]; v?: number }
+  /** Only what changed since state `v - 1`. */
+  | { t: 'patch'; ops: PatchOp[]; events: GameEvent[]; v: number }
   | { t: 'error'; message: string }
   | { t: 'chat'; message: ChatMessage }
   | { t: 'chatHistory'; messages: ChatMessage[] }

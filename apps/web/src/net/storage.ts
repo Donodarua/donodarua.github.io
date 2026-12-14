@@ -2,6 +2,7 @@
 import type { BotLevel, GameConfig, GameState } from '@dono-da-rua/game-core';
 import type { Profile } from '../profile/types';
 import type { ChatMessage } from './protocol';
+import type { GameRecording } from './recording';
 
 export interface GuestIdentity {
   playerId: string;
@@ -25,6 +26,8 @@ export interface SavedHostRoom {
   chat: ChatMessage[];
   takeoverSec?: number | null;
   idleSec?: number | null;
+  /** Starting state and actions of the current game (absent in rooms saved by older versions). */
+  recording?: GameRecording | null;
 }
 
 export interface KeyValueStore {

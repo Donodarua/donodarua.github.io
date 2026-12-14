@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { decideBotAction, replayGame } from '@dono-da-rua/game-core';
 import { DEFAULT_PROFILE } from '../profile/catalog';
 import type { Profile } from '../profile/types';
 import { GuestSession } from './guest-session';
@@ -298,5 +299,66 @@ describe('GuestSession', () => {
 
     guest.leave();
     reopened.leave();
+  });
+});
+
+describe('HostSession state sync and recording', () => {
+  it('sends patches after the first state, and the guest ends with the same game', async () => {
+    const network = new MemoryNetwork();
+    const host = await openHost(network);
+    const guest = await join(network, host.getView().code, 'Beto');
+    const hostConnection = network.peers.get(host.getView().myPeerId!)!.connections[0]!;
+    const sent: string[] = [];
+    const original = hostConnection.send.bind(hostConnection);
+    hostConnection.send = (message: unknown) => {
+      sent.push((message as { t: string }).t);
+      original(message);
+    };
+    host.startGame();
+    host.act({ type: 'roll' });
+    await flush();
+    expect(sent).toContain('state');
+    expect(sent).toContain('patch');
+    expect(guest.getView().game).toEqual(host.getView().game);
+  });
+
+  it('a guest that misses a patch asks for the whole state again', async () => {
+    const network = new MemoryNetwork();
+    const host = await openHost(network);
+    const guest = await join(network, host.getView().code, 'Beto');
+    host.startGame();
+    await flush();
+    const hostConnection = network.peers.get(host.getView().myPeerId!)!.connections[0]!;
+    const original = hostConnection.send.bind(hostConnection);
+    let dropped = false;
+    hostConnection.send = (message: unknown) => {
+      if (!dropped && (message as { t: string }).t === 'patch') {
+        dropped = true;
+        return;
+      }
+      original(message);
+    };
+    host.act({ type: 'roll' }); // this patch is lost
+    await flush();
+    // Any valid next move: the guest sees a gap in the versions and asks for the whole state.
+    const next = decideBotAction(host.getView().game!, host.getView().myId!, { level: 'medium' })!;
+    host.act(next);
+    expect(host.getView().error).toBeNull();
+    await flush();
+    await flush();
+    expect(dropped).toBe(true);
+    expect(guest.getView().game).toEqual(host.getView().game);
+  });
+
+  it('records the game so it can be replayed to the same state', async () => {
+    const network = new MemoryNetwork();
+    const host = await openHost(network);
+    await join(network, host.getView().code, 'Beto');
+    host.startGame();
+    host.act({ type: 'roll' });
+    const recording = host.getRecording()!;
+    expect(recording.actions.length).toBe(1);
+    const steps = replayGame(recording.initial, recording.actions);
+    expect(steps.at(-1)!.state).toEqual(host.getView().game);
   });
 });

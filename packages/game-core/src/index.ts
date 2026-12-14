@@ -65,3 +65,4 @@ export {
   type BotLevel,
   type BotOptions,
 } from './bot';
+export { replayGame, ReplayError, type ReplayStep } from './replay';

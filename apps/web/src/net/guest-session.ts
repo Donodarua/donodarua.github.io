@@ -4,6 +4,7 @@ import type { Profile } from '../profile/types';
 import { ACTIVE_PING_MS, HOST_LOST_AFTER_MS, isHostMessage, type GuestMessage, type HostMessage, type LobbyView } from './protocol';
 import { hostPeerId } from './room-code';
 import { appendLog, appendReaction, ViewStore, type Session, type SessionView } from './session';
+import { applyPatch } from './state-patch';
 import { loadIdentity, saveIdentity, type KeyValueStore } from './storage';
 import type { Connection, Transport } from './transport';
 
@@ -34,6 +35,8 @@ export class GuestSession extends ViewStore<SessionView> implements Session {
   private watchdog: ReturnType<typeof setInterval> | null = null;
   private retry: ReturnType<typeof setTimeout> | null = null;
   private stopped = false;
+  /** Version of the game state last received (patches must follow it). */
+  private version: number | null = null;
 
   constructor(options: GuestOptions) {
     super({
@@ -145,6 +148,7 @@ export class GuestSession extends ViewStore<SessionView> implements Session {
       profile: this.profile,
       voiceId: this.getView().myPeerId ?? '',
       achievements: this.achievements,
+      patches: true,
     });
   }
 
@@ -164,8 +168,26 @@ export class GuestSession extends ViewStore<SessionView> implements Session {
         this.update({ lobby: this.localLobby(message.lobby) });
         return;
       case 'state':
+        this.version = typeof message.v === 'number' ? message.v : null;
         this.update({ game: message.state, ...appendLog(this.getView(), message.events) });
         return;
+      case 'patch': {
+        const game = this.getView().game;
+        if (!game || this.version === null || message.v !== this.version + 1) {
+          this.requestResync();
+          return;
+        }
+        let next;
+        try {
+          next = applyPatch(game, message.ops);
+        } catch {
+          this.requestResync();
+          return;
+        }
+        this.version = message.v;
+        this.update({ game: next, ...appendLog(this.getView(), message.events) });
+        return;
+      }
       case 'error':
         this.update({ error: message.message });
         return;
@@ -222,6 +244,12 @@ export class GuestSession extends ViewStore<SessionView> implements Session {
     this.attempts += 1;
     if (this.retry) clearTimeout(this.retry);
     this.retry = setTimeout(() => void this.connect(), delay);
+  }
+
+  /** A patch is missing: forget the version and ask for the whole state. */
+  private requestResync(): void {
+    this.version = null;
+    this.send({ t: 'resync' });
   }
 
   private send(message: GuestMessage): void {
