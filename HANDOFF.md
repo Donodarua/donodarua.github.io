@@ -387,3 +387,28 @@ Três pedidos do usuário, feitos e commitados um por vez.
 
 ### Próximo passo
 - Fazer push para publicar e jogar uma partida contra bots médios e difíceis para ajustar as faixas de preço, se ainda ficarem duros ou moles demais.
+
+## Sessão 13 — 2026-12-14 — Melhorias de qualidade de vida, dinâmica e código (branch `feat/melhorias`)
+
+### O que foi feito
+Tudo na branch `feat/melhorias` (ainda não enviada ao GitHub nem juntada à `main`), um commit por etapa.
+- **Rede e código:** `host-session.ts` dividido em `host-player`, `host-presence`, `host-bots`, `host-chat` e `bot-reactions`. O anfitrião manda só as diferenças do estado (`state-patch.ts`, `{t:'patch', ops, v}`); o convidado pede o estado inteiro (`resync`) se perder uma versão. Convidados antigos (sem `patches` no hello) continuam recebendo o estado inteiro.
+- **Gravação da partida:** o anfitrião grava as ações (`net/recording.ts`) e baixa o arquivo ("💾 Baixar a gravação"). A tela inicial abre a gravação ("🎬 Ver a gravação de uma partida"), com o tabuleiro passo a passo (`screens/Replay.tsx`, `game-core/src/replay.ts`).
+- **Qualidade de vida:** aviso de vez (som, vibração e título piscando), atalhos de teclado no computador (Espaço/R, Enter, C, N, P, T, L), diálogo de confirmação do próprio jogo no lugar do `window.confirm`, decisões antecipadas (comprar sempre, passar leilões acima de um valor), resumo "enquanto você estava fora" e dicas da primeira partida. Preferências no "📱 Neste aparelho" do menu da partida.
+- **Dinâmica:** retrospectiva no fim da partida (gráfico de patrimônio por rodada e destaques, `game-core/src/chronicle.ts`); regra da casa "Eventos da cidade" (`REGRAS.md` 18, `game-core/src/city.ts`); 6 cartas novas, 2 delas de escolha (fase `cardChoice`, ação `chooseCard`); moedas voando de quem paga para quem recebe; bots reagem a pagamentos grandes; bots valorizam as companhias pelo aluguel esperado (dados × 500).
+- **Desempenho e ferramentas:** Perfil, Gravação e PeerJS carregam sob demanda. ESLint (typescript-eslint + react-hooks) e Prettier (`pnpm lint`, `pnpm format`, `pnpm format:check`); código todo formatado uma vez. Teste E2E com Playwright (`pnpm e2e`, anfitrião e convidado em dois navegadores pelo broker real do PeerJS). Workflow `ci.yml` para branches e PRs; o deploy também roda lint e formatação.
+- Testes: 205 no `game-core`, 114 no `web`, 1 E2E. Typecheck, lint e build passam.
+
+### Decisões
+- typescript-eslint ainda não suporta TypeScript 7. Seguindo a orientação oficial do TS 7, `typescript` na raiz é o pacote de compatibilidade `@typescript/typescript6` e `@typescript/native` é o TypeScript 7, que continua sendo o `tsc` dos scripts. Remover o alias quando o typescript-eslint suportar o TS 7.1.
+- Eventos da cidade: desligados por padrão; um evento a cada 4 rodadas, por 1 rodada; sorteados com o gerador da partida (a gravação reproduz tudo).
+- Cartas de escolha: a vez espera a escolha; o bot escolhe a opção mais barata olhando onde a casa de destino cai.
+- A raiz do monorepo agora é `"type": "module"` (exigido pelo `eslint.config.js`).
+
+### Não verificado no navegador
+- Aviso de vez com vibração e título piscando, e o resumo "enquanto você estava fora" (só testes de unidade).
+- O workflow `ci.yml` ainda não rodou no GitHub.
+
+### Próximo passo
+- Item 1 da análise, que ficou de fora a pedido: o estado enviado aos convidados inclui `rngState` e a ordem dos baralhos (um convidado poderia prever dados e cartas); salvar a sala no IndexedDB em vez do localStorage; exportar a partida para continuar em outro aparelho.
+- Enviar a branch e abrir o PR para a `main`.
