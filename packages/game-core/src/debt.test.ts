@@ -163,7 +163,12 @@ describe('raising money for a debt: auction or deal with the creditor (11.1)', (
   it('only the creditor answers, and there is no counterproposal', () => {
     const proposed = act(inDebt(), 'ana', deal('beto', [VARAL], 200)).state;
     expect(fail(proposed, 'caio', { type: 'acceptTrade' })).toBe('NOT_YOUR_TRADE');
-    expect(fail(proposed, 'beto', { type: 'counterTrade', ...{ give: { money: 0, properties: [], jailFreeCards: 0 }, receive: { money: 0, properties: [VARAL], jailFreeCards: 0 } } })).toBe('DEBT_DEAL');
+    expect(
+      fail(proposed, 'beto', {
+        type: 'counterTrade',
+        ...{ give: { money: 0, properties: [], jailFreeCards: 0 }, receive: { money: 0, properties: [VARAL], jailFreeCards: 0 } },
+      }),
+    ).toBe('DEBT_DEAL');
   });
 
   it('checks the relief and what is offered', () => {

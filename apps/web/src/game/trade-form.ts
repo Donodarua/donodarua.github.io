@@ -61,8 +61,7 @@ export function toggle(list: number[], index: number): number[] {
 export function tradableSpaces(state: GameState, owner: string): { index: number; reason: string | null }[] {
   return ownedSpaces(state, owner).map((index) => {
     const space = state.ruleset.board.spaces[index];
-    const built =
-      space?.kind === 'property' && groupSpaces(state, space.group).some((i) => (state.properties[i]?.level ?? 0) > 0);
+    const built = space?.kind === 'property' && groupSpaces(state, space.group).some((i) => (state.properties[i]?.level ?? 0) > 0);
     if (state.properties[index]?.mortgaged) return { index, reason: 'hipotecada' };
     return { index, reason: built ? 'tem construções no grupo' : null };
   });

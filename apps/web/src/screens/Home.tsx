@@ -19,7 +19,18 @@ interface HomeProps {
   onReplay: (recording: GameRecording) => void;
 }
 
-export function Home({ profile, career, initialCode, savedRoomCode, notice, onEditProfile, onCreate, onResume, onJoin, onReplay }: HomeProps) {
+export function Home({
+  profile,
+  career,
+  initialCode,
+  savedRoomCode,
+  notice,
+  onEditProfile,
+  onCreate,
+  onResume,
+  onJoin,
+  onReplay,
+}: HomeProps) {
   const [code, setCode] = useState(initialCode);
   const [replayError, setReplayError] = useState<string | null>(null);
 
@@ -46,7 +57,11 @@ export function Home({ profile, career, initialCode, savedRoomCode, notice, onEd
 
       <section className="flex flex-col gap-3 rounded-2xl bg-stone-800 p-4">
         <PlayerCard profile={profile} />
-        <button type="button" onClick={onEditProfile} className="flex justify-around rounded-xl bg-stone-900/60 py-2 text-sm text-stone-300">
+        <button
+          type="button"
+          onClick={onEditProfile}
+          className="flex justify-around rounded-xl bg-stone-900/60 py-2 text-sm text-stone-300"
+        >
           <span>
             🏅 <b className="text-stone-100">{career.achievements.length}</b>/{ACHIEVEMENTS.length} conquistas
           </span>
@@ -68,11 +83,7 @@ export function Home({ profile, career, initialCode, savedRoomCode, notice, onEd
           Criar sala
         </button>
         {savedRoomCode && (
-          <button
-            type="button"
-            onClick={onResume}
-            className="min-h-12 rounded-xl border-2 border-amber-400 font-bold text-amber-300"
-          >
+          <button type="button" onClick={onResume} className="min-h-12 rounded-xl border-2 border-amber-400 font-bold text-amber-300">
             Continuar a sala {savedRoomCode}
           </button>
         )}

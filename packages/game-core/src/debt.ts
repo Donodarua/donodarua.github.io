@@ -50,10 +50,7 @@ export function declareBankruptcy(ctx: Ctx, actorId: PlayerId): void {
   const total = debtsOf(state, actorId);
   if (total === 0) throw new RuleError('NO_DEBT', 'Você não tem dívidas.');
   if (liquidationValue(state, actorId) >= total) {
-    throw new RuleError(
-      'CAN_STILL_PAY',
-      'Você ainda consegue pagar vendendo construções e imóveis ao banco.',
-    );
+    throw new RuleError('CAN_STILL_PAY', 'Você ainda consegue pagar vendendo construções e imóveis ao banco.');
   }
 
   const creditors = new Set(state.debts.filter((d) => d.debtor === actorId).map((d) => d.creditor));

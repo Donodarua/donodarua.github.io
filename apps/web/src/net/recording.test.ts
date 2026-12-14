@@ -16,10 +16,14 @@ const game = () =>
 describe('recording', () => {
   it('drops photos and reads back what it wrote', () => {
     const photo = { ...DEFAULT_PROFILE, avatar: { kind: 'photo' as const, dataUrl: 'data:image/jpeg;base64,AAAA' } };
-    const recording = startRecording(game(), [
-      { id: 'a', profile: photo, bot: false },
-      { id: 'b', profile: DEFAULT_PROFILE, bot: true },
-    ], 0);
+    const recording = startRecording(
+      game(),
+      [
+        { id: 'a', profile: photo, bot: false },
+        { id: 'b', profile: DEFAULT_PROFILE, bot: true },
+      ],
+      0,
+    );
     expect(recording.players[0]!.profile.avatar.kind).toBe('preset');
     expect(parseRecording(JSON.stringify(recording))).toEqual(recording);
   });

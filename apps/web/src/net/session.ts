@@ -85,10 +85,7 @@ export function cleanAchievements(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string').slice(0, 64) : [];
 }
 
-export function appendLog(
-  view: Pick<SessionView, 'log' | 'logSeq'>,
-  events: GameEvent[],
-): Pick<SessionView, 'log' | 'logSeq'> {
+export function appendLog(view: Pick<SessionView, 'log' | 'logSeq'>, events: GameEvent[]): Pick<SessionView, 'log' | 'logSeq'> {
   if (events.length === 0) return { log: view.log, logSeq: view.logSeq };
   return { log: [...view.log, ...events].slice(-EVENT_LOG_SIZE), logSeq: view.logSeq + events.length };
 }

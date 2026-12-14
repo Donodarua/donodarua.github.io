@@ -119,7 +119,11 @@ function settle(ctx: Ctx): void {
     if (state.status === 'finished') return;
     const alive = alivePlayers(state);
     if (alive.length <= 1) {
-      finishGame(ctx, alive.map((p) => p.id), 'lastStanding');
+      finishGame(
+        ctx,
+        alive.map((p) => p.id),
+        'lastStanding',
+      );
       return;
     }
     if (state.debts.length > 0) return;

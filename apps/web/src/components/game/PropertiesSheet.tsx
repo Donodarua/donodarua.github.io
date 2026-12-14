@@ -123,7 +123,9 @@ export function PropertiesSheet({ state, myId, ownerId, looks, act, onClose }: P
             <h3 className="flex items-center gap-2 text-xs font-bold tracking-wide text-stone-400 uppercase">
               <span className="h-3 w-3 rounded" style={{ background: group.color }} />
               {group.label}
-              {group.missing === 0 && <span className="rounded bg-emerald-900/70 px-1.5 text-emerald-300 normal-case">✓ grupo completo</span>}
+              {group.missing === 0 && (
+                <span className="rounded bg-emerald-900/70 px-1.5 text-emerald-300 normal-case">✓ grupo completo</span>
+              )}
               {group.missing !== null && group.missing > 0 && (
                 <span className="rounded bg-red-950/70 px-1.5 text-red-300 normal-case">
                   falta{group.missing > 1 ? 'm' : ''} {group.missing} para construir
@@ -154,21 +156,33 @@ export function PropertiesSheet({ state, myId, ownerId, looks, act, onClose }: P
                   {mine && (
                     <div className="mt-2 flex flex-wrap gap-2">
                       {space.kind === 'property' && prop.level < 5 && !prop.mortgaged && (
-                        <Small blocked={whyNot(state, myId, { type: 'build', space: index }) !== null} onClick={() => tryAct(index, { type: 'build', space: index })}>
+                        <Small
+                          blocked={whyNot(state, myId, { type: 'build', space: index }) !== null}
+                          onClick={() => tryAct(index, { type: 'build', space: index })}
+                        >
                           {prop.level === 4 ? 'Hotel' : 'Construir'} ({money(space.buildCost)})
                         </Small>
                       )}
                       {space.kind === 'property' && prop.level > 0 && (
-                        <Small blocked={whyNot(state, myId, { type: 'sellBuilding', space: index }) !== null} onClick={() => tryAct(index, { type: 'sellBuilding', space: index })}>
+                        <Small
+                          blocked={whyNot(state, myId, { type: 'sellBuilding', space: index }) !== null}
+                          onClick={() => tryAct(index, { type: 'sellBuilding', space: index })}
+                        >
                           Vender construção (+{money(Math.floor(space.buildCost / 2))})
                         </Small>
                       )}
                       {prop.mortgaged ? (
-                        <Small blocked={whyNot(state, myId, { type: 'unmortgage', space: index }) !== null} onClick={() => tryAct(index, { type: 'unmortgage', space: index })}>
+                        <Small
+                          blocked={whyNot(state, myId, { type: 'unmortgage', space: index }) !== null}
+                          onClick={() => tryAct(index, { type: 'unmortgage', space: index })}
+                        >
                           Desfazer hipoteca ({money(unmortgageCost(space.price))})
                         </Small>
                       ) : (
-                        <Small blocked={whyNot(state, myId, { type: 'mortgage', space: index }) !== null} onClick={() => tryAct(index, { type: 'mortgage', space: index })}>
+                        <Small
+                          blocked={whyNot(state, myId, { type: 'mortgage', space: index }) !== null}
+                          onClick={() => tryAct(index, { type: 'mortgage', space: index })}
+                        >
                           Hipotecar (+{money(mortgageValue(space.price))})
                         </Small>
                       )}
@@ -182,7 +196,8 @@ export function PropertiesSheet({ state, myId, ownerId, looks, act, onClose }: P
                           tryAct(index, { type: 'sellToBank', space: index });
                         }}
                       >
-                        {confirmSale === index ? '✅ Confirmar venda' : '🏦 Vender ao banco'} (+{money(bankSaleValue(space.price, prop.mortgaged))})
+                        {confirmSale === index ? '✅ Confirmar venda' : '🏦 Vender ao banco'} (+
+                        {money(bankSaleValue(space.price, prop.mortgaged))})
                       </Small>
                       {!prop.mortgaged && (
                         <Small

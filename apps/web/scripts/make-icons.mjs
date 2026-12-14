@@ -18,12 +18,35 @@ const DARK = [0x17, 0x14, 0x1f];
 // Shapes in a 0..100 box. `scale` shrinks them toward the center (maskable icons need a safe zone).
 function shapes(scale) {
   const s = (p) => p.map(([x, y]) => [50 + (x - 50) * scale, 50 + (y - 50) * scale]);
-  const r = ([x, y, w, h]) => s([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]);
+  const r = ([x, y, w, h]) =>
+    s([
+      [x, y],
+      [x + w, y],
+      [x + w, y + h],
+      [x, y + h],
+    ]);
   return [
     { color: ROOF, poly: r([62, 26, 7, 20]) }, // chimney, behind the roof
     { color: CREAM, poly: r([26, 46, 48, 32]) }, // walls
-    { color: ROOF, poly: s([[18, 50], [50, 20], [82, 50], [74, 50], [50, 28], [26, 50]]) }, // roof band
-    { color: ROOF, poly: s([[26, 50], [50, 28], [74, 50]]) }, // roof
+    {
+      color: ROOF,
+      poly: s([
+        [18, 50],
+        [50, 20],
+        [82, 50],
+        [74, 50],
+        [50, 28],
+        [26, 50],
+      ]),
+    }, // roof band
+    {
+      color: ROOF,
+      poly: s([
+        [26, 50],
+        [50, 28],
+        [74, 50],
+      ]),
+    }, // roof
     { color: GOLD, poly: r([43, 58, 14, 20]) }, // door
     { color: DARK, poly: r([30, 54, 9, 9]) }, // left window
     { color: DARK, poly: r([61, 54, 9, 9]) }, // right window
@@ -54,7 +77,10 @@ function render(size, { scale, full }) {
   const SS = 4; // supersampling per axis
   for (let py = 0; py < size; py++) {
     for (let pxx = 0; pxx < size; pxx++) {
-      let r = 0, g = 0, b = 0, a = 0;
+      let r = 0,
+        g = 0,
+        b = 0,
+        a = 0;
       for (let sy = 0; sy < SS; sy++) {
         for (let sx = 0; sx < SS; sx++) {
           const x = ((pxx + (sx + 0.5) / SS) / size) * 100;
@@ -63,7 +89,10 @@ function render(size, { scale, full }) {
           const t = y / 100;
           let c = BG_TOP.map((v, i) => v + (BG_BOTTOM[i] - v) * t);
           for (const part of parts) if (inside(part.poly, x, y)) c = part.color;
-          r += c[0]; g += c[1]; b += c[2]; a += 255;
+          r += c[0];
+          g += c[1];
+          b += c[2];
+          a += 255;
         }
       }
       const n = SS * SS;

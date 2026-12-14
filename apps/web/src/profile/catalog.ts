@@ -1,16 +1,6 @@
 // Profile customization catalog. Premium items (higher rarity) are unlocked by the
 // hardest achievements in phase 4; items without `unlockedBy` are free from the start.
-import type {
-  AvatarItem,
-  CatalogItem,
-  FontItem,
-  FrameItem,
-  NameColorItem,
-  PawnItem,
-  PlayerColorItem,
-  Profile,
-  Rarity,
-} from './types';
+import type { AvatarItem, CatalogItem, FontItem, FrameItem, NameColorItem, PawnItem, PlayerColorItem, Profile, Rarity } from './types';
 
 export const RARITY_LABEL: Record<Rarity, string> = {
   common: 'Comum',
@@ -99,10 +89,38 @@ export const NAME_COLORS: NameColorItem[] = [
   { id: 'lilac', label: 'Lilás', css: '#c4b5fd', gradient: false, rarity: 'common' },
   { id: 'pink', label: 'Chiclete', css: '#f9a8d4', gradient: false, rarity: 'common' },
   { id: 'lime', label: 'Limão', css: '#bef264', gradient: false, rarity: 'common' },
-  { id: 'silver', label: 'Prata', css: 'linear-gradient(90deg, #f5f5f4, #a8a29e, #f5f5f4)', gradient: true, rarity: 'rare', unlockedBy: 'five-games' },
-  { id: 'gold', label: 'Ouro', css: 'linear-gradient(90deg, #fde68a, #f59e0b, #fde68a)', gradient: true, rarity: 'epic', unlockedBy: 'first-win' },
-  { id: 'neon', label: 'Neon', css: 'linear-gradient(90deg, #22d3ee, #e879f9, #22d3ee)', gradient: true, rarity: 'epic', unlockedBy: 'rentier' },
-  { id: 'rainbow', label: 'Arco-íris', css: 'linear-gradient(90deg, #f87171, #fbbf24, #4ade80, #60a5fa, #c084fc)', gradient: true, rarity: 'legendary', unlockedBy: 'ten-wins' },
+  {
+    id: 'silver',
+    label: 'Prata',
+    css: 'linear-gradient(90deg, #f5f5f4, #a8a29e, #f5f5f4)',
+    gradient: true,
+    rarity: 'rare',
+    unlockedBy: 'five-games',
+  },
+  {
+    id: 'gold',
+    label: 'Ouro',
+    css: 'linear-gradient(90deg, #fde68a, #f59e0b, #fde68a)',
+    gradient: true,
+    rarity: 'epic',
+    unlockedBy: 'first-win',
+  },
+  {
+    id: 'neon',
+    label: 'Neon',
+    css: 'linear-gradient(90deg, #22d3ee, #e879f9, #22d3ee)',
+    gradient: true,
+    rarity: 'epic',
+    unlockedBy: 'rentier',
+  },
+  {
+    id: 'rainbow',
+    label: 'Arco-íris',
+    css: 'linear-gradient(90deg, #f87171, #fbbf24, #4ade80, #60a5fa, #c084fc)',
+    gradient: true,
+    rarity: 'legendary',
+    unlockedBy: 'ten-wins',
+  },
 ];
 
 export const PAWNS: PawnItem[] = [
@@ -135,12 +153,46 @@ export const FRAMES: FrameItem[] = [
   { id: 'classic', label: 'Clássica', ring: 'player', rarity: 'common' },
   { id: 'white', label: 'Branca', ring: '#fafaf9', rarity: 'common' },
   { id: 'dark', label: 'Escura', ring: '#1c1917', rarity: 'common' },
-  { id: 'bronze', label: 'Bronze', ring: 'linear-gradient(135deg, #fbbf77, #9a5b2a, #f3b57c, #7c4317)', rarity: 'rare', unlockedBy: 'five-games' },
-  { id: 'silver', label: 'Prata', ring: 'linear-gradient(135deg, #ffffff, #9ca3af, #f3f4f6, #6b7280)', rarity: 'rare', unlockedBy: 'metro-line' },
+  {
+    id: 'bronze',
+    label: 'Bronze',
+    ring: 'linear-gradient(135deg, #fbbf77, #9a5b2a, #f3b57c, #7c4317)',
+    rarity: 'rare',
+    unlockedBy: 'five-games',
+  },
+  {
+    id: 'silver',
+    label: 'Prata',
+    ring: 'linear-gradient(135deg, #ffffff, #9ca3af, #f3f4f6, #6b7280)',
+    rarity: 'rare',
+    unlockedBy: 'metro-line',
+  },
   { id: 'gold', label: 'Ouro', ring: GOLD_RING, rarity: 'epic', unlockedBy: 'first-win' },
-  { id: 'neon', label: 'Neon', ring: 'linear-gradient(135deg, #22d3ee, #e879f9)', effect: 'frame-glow', rarity: 'epic', unlockedBy: 'hotel-chain' },
-  { id: 'fire', label: 'Fogo', ring: 'conic-gradient(#fde047, #f97316, #dc2626, #f97316, #fde047)', effect: 'frame-spin', badge: '🔥', rarity: 'legendary', unlockedBy: 'win-streak' },
-  { id: 'rainbow', label: 'Arco-íris', ring: 'conic-gradient(#f87171, #fbbf24, #4ade80, #60a5fa, #c084fc, #f87171)', effect: 'frame-spin', rarity: 'legendary', unlockedBy: 'ten-wins' },
+  {
+    id: 'neon',
+    label: 'Neon',
+    ring: 'linear-gradient(135deg, #22d3ee, #e879f9)',
+    effect: 'frame-glow',
+    rarity: 'epic',
+    unlockedBy: 'hotel-chain',
+  },
+  {
+    id: 'fire',
+    label: 'Fogo',
+    ring: 'conic-gradient(#fde047, #f97316, #dc2626, #f97316, #fde047)',
+    effect: 'frame-spin',
+    badge: '🔥',
+    rarity: 'legendary',
+    unlockedBy: 'win-streak',
+  },
+  {
+    id: 'rainbow',
+    label: 'Arco-íris',
+    ring: 'conic-gradient(#f87171, #fbbf24, #4ade80, #60a5fa, #c084fc, #f87171)',
+    effect: 'frame-spin',
+    rarity: 'legendary',
+    unlockedBy: 'ten-wins',
+  },
   { id: 'crown', label: 'Coroa', ring: GOLD_RING, effect: 'frame-glow', badge: '👑', rarity: 'legendary', unlockedBy: 'monopolist' },
 ];
 

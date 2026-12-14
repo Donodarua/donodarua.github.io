@@ -1,6 +1,6 @@
 // Real network: PeerJS with its free broker. Its default ICE config already includes
 // Google's public STUN and PeerJS's free public TURN servers.
-import Peer, { type DataConnection, type PeerError } from 'peerjs';
+import type { DataConnection, Peer, PeerError } from 'peerjs';
 import { ChunkAssembler, splitMessage } from './chunking';
 import { TransportError, type Connection, type Transport } from './transport';
 
@@ -55,10 +55,12 @@ export class PeerTransport implements Transport {
   private connectionHandlers: ((connection: Connection) => void)[] = [];
   private pending = new Map<string, (error: TransportError) => void>();
 
-  open(id?: string): Promise<string> {
+  async open(id?: string): Promise<string> {
+    // PeerJS is loaded only when a room opens, so the home screen loads faster.
+    const { Peer: PeerClass } = await import('peerjs');
     return new Promise((resolve, reject) => {
       const options = { debug: 1 as const };
-      const peer = id ? new Peer(id, options) : new Peer(options);
+      const peer = id ? new PeerClass(id, options) : new PeerClass(options);
       this.peer = peer;
       let opened = false;
 

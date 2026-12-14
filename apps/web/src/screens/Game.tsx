@@ -179,25 +179,18 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
           </button>
         )}
         <div className="relative">
-        <ReactionFloats live={reactions} looks={looks} />
-        <Board
-          state={state}
-          looks={looks}
-          positions={anim.positions}
-          highlight={space}
-          onSpaceTap={setSpace}
-          reserve={BOTTOM_RESERVE}
-        >
-          <CenterPanel
-            state={state}
-            myId={myId}
-            looks={looks}
-            anim={anim}
-            act={act}
-            openSheet={setSheet}
-            paused={sheet !== null || space !== null}
-          />
-        </Board>
+          <ReactionFloats live={reactions} looks={looks} />
+          <Board state={state} looks={looks} positions={anim.positions} highlight={space} onSpaceTap={setSpace} reserve={BOTTOM_RESERVE}>
+            <CenterPanel
+              state={state}
+              myId={myId}
+              looks={looks}
+              anim={anim}
+              act={act}
+              openSheet={setSheet}
+              paused={sheet !== null || space !== null}
+            />
+          </Board>
         </div>
         <EventFeed state={state} log={view.log} logSeq={view.logSeq} onOpen={() => setSheet('log')} />
       </div>
@@ -259,7 +252,16 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
           }}
         />
       )}
-      {sheet === 'log' && <GameInfoSheet state={state} myId={myId} log={view.log} act={act} onClose={() => setSheet(null)} onDownloadRecording={saveRecording} />}
+      {sheet === 'log' && (
+        <GameInfoSheet
+          state={state}
+          myId={myId}
+          log={view.log}
+          act={act}
+          onClose={() => setSheet(null)}
+          onDownloadRecording={saveRecording}
+        />
+      )}
 
       <MoneyFlights flights={anim.flights} />
       <OvertimeVote state={state} myId={myId} act={act} />

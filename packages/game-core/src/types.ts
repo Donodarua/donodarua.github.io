@@ -186,10 +186,7 @@ export interface Trade {
   debtRelief?: number;
 }
 
-export type OvertimeState =
-  | { status: 'off' }
-  | { status: 'voting'; votes: PlayerId[] }
-  | { status: 'active'; endsAtRound: number };
+export type OvertimeState = { status: 'off' } | { status: 'voting'; votes: PlayerId[] } | { status: 'active'; endsAtRound: number };
 
 export type EndReason = 'lastStanding' | 'shortMode' | 'overtime';
 
@@ -249,15 +246,7 @@ export interface GameState {
   chronicle?: Chronicle;
 }
 
-export type Phase =
-  | 'gameOver'
-  | 'debt'
-  | 'auction'
-  | 'trade'
-  | 'cardChoice'
-  | 'buyDecision'
-  | 'awaitingRoll'
-  | 'awaitingEndTurn';
+export type Phase = 'gameOver' | 'debt' | 'auction' | 'trade' | 'cardChoice' | 'buyDecision' | 'awaitingRoll' | 'awaitingEndTurn';
 
 // ---------------------------------------------------------------------------
 // Actions and results.
@@ -299,17 +288,7 @@ export type ActionBody =
 export type Action = ActionBody & { playerId: PlayerId };
 export type ActionType = Action['type'];
 
-export type PaymentReason =
-  | 'rent'
-  | 'tax'
-  | 'card'
-  | 'jailFine'
-  | 'purchase'
-  | 'auction'
-  | 'build'
-  | 'unmortgage'
-  | 'interest'
-  | 'debt';
+export type PaymentReason = 'rent' | 'tax' | 'card' | 'jailFine' | 'purchase' | 'auction' | 'build' | 'unmortgage' | 'interest' | 'debt';
 
 export type GameEvent =
   | { type: 'diceRolled'; playerId: PlayerId; dice: [number, number] }
@@ -357,6 +336,4 @@ export interface GameError {
   message: string;
 }
 
-export type ActionResult =
-  | { ok: true; state: GameState; events: GameEvent[] }
-  | { ok: false; error: GameError };
+export type ActionResult = { ok: true; state: GameState; events: GameEvent[] } | { ok: false; error: GameError };

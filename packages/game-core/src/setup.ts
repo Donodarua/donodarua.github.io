@@ -36,8 +36,14 @@ export function createGame(options: CreateGameOptions): GameState {
 
   const rng = { rngState: options.seed | 0 };
   const decks = {
-    luck: shuffle(rng, ruleset.decks.luck.map((c) => c.id)),
-    setback: shuffle(rng, ruleset.decks.setback.map((c) => c.id)),
+    luck: shuffle(
+      rng,
+      ruleset.decks.luck.map((c) => c.id),
+    ),
+    setback: shuffle(
+      rng,
+      ruleset.decks.setback.map((c) => c.id),
+    ),
   };
 
   const state: GameState = {
@@ -55,9 +61,7 @@ export function createGame(options: CreateGameOptions): GameState {
       jailFreeCards: [],
       bankrupt: false,
     })),
-    properties: ruleset.board.spaces.map((space) =>
-      isOwnable(space) ? { owner: null, level: 0, mortgaged: false } : null,
-    ),
+    properties: ruleset.board.spaces.map((space) => (isOwnable(space) ? { owner: null, level: 0, mortgaged: false } : null)),
     decks,
     rngState: rng.rngState,
     currentPlayer: 0,

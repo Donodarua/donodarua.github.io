@@ -5,15 +5,7 @@ import { groupColor, spaceIcon } from '../../game/board-style';
 import { whyNot } from '../../game/dry-run';
 import type { PlayerLook } from '../../game/players';
 import { money, playerName } from '../../game/text';
-import {
-  counterForm,
-  EMPTY_FORM,
-  formToOffer,
-  isEmptyForm,
-  toggle,
-  tradableSpaces,
-  type TradeForm,
-} from '../../game/trade-form';
+import { counterForm, EMPTY_FORM, formToOffer, isEmptyForm, toggle, tradableSpaces, type TradeForm } from '../../game/trade-form';
 import { BottomSheet } from '../BottomSheet';
 
 interface TradeSheetProps {
@@ -179,7 +171,9 @@ function Composer({ state, myId, looks, form, fixedPartner, onChange, onSubmit, 
                 <button
                   key={p.id}
                   type="button"
-                  onClick={() => set({ ...EMPTY_FORM, partner: p.id, give: form.give, giveMoney: form.giveMoney, giveCards: form.giveCards })}
+                  onClick={() =>
+                    set({ ...EMPTY_FORM, partner: p.id, give: form.give, giveMoney: form.giveMoney, giveCards: form.giveCards })
+                  }
                   className={`min-h-10 rounded-full px-3 ${form.partner === p.id ? 'bg-amber-400 font-bold text-stone-900' : 'bg-stone-700'}`}
                 >
                   {look?.pawn} {p.name}
@@ -297,11 +291,7 @@ function Side({ title, state, ownerId, cash, cards, money: typed, picked, picked
       {cards > 0 && (
         <label className="flex items-center gap-2">
           🃏 Cartas de saída livre:
-          <select
-            value={pickedCards}
-            onChange={(e) => onCards(Number(e.target.value))}
-            className="min-h-9 rounded-lg bg-stone-900 px-2"
-          >
+          <select value={pickedCards} onChange={(e) => onCards(Number(e.target.value))} className="min-h-9 rounded-lg bg-stone-900 px-2">
             {Array.from({ length: cards + 1 }, (_, n) => (
               <option key={n} value={n}>
                 {n}
@@ -322,8 +312,14 @@ function TradeSummary({ state, trade, myId, looks }: { state: GameState; trade: 
     return (
       <div className="flex flex-col gap-2">
         <p className="text-center">
-          <b style={{ color: from?.color }}>{from?.pawn} {who(trade.from)}</b> deve a <b style={{ color: to?.color }}>{to?.pawn} {who(trade.to)}</b> e
-          propõe um acordo
+          <b style={{ color: from?.color }}>
+            {from?.pawn} {who(trade.from)}
+          </b>{' '}
+          deve a{' '}
+          <b style={{ color: to?.color }}>
+            {to?.pawn} {who(trade.to)}
+          </b>{' '}
+          e propõe um acordo
         </p>
         <Assets title={`${who(trade.from)} dá`} state={state} assets={trade.give} />
         <section className="rounded-xl bg-stone-800 p-3 text-sm">
@@ -338,7 +334,13 @@ function TradeSummary({ state, trade, myId, looks }: { state: GameState; trade: 
   return (
     <div className="flex flex-col gap-2">
       <p className="text-center">
-        <b style={{ color: from?.color }}>{from?.pawn} {who(trade.from)}</b> propõe a <b style={{ color: to?.color }}>{to?.pawn} {who(trade.to)}</b>
+        <b style={{ color: from?.color }}>
+          {from?.pawn} {who(trade.from)}
+        </b>{' '}
+        propõe a{' '}
+        <b style={{ color: to?.color }}>
+          {to?.pawn} {who(trade.to)}
+        </b>
       </p>
       <Assets title={`${who(trade.from)} dá`} state={state} assets={trade.give} />
       <Assets title={`${who(trade.to)} dá`} state={state} assets={trade.receive} />
@@ -353,7 +355,11 @@ function Assets({ title, state, assets }: { title: string; state: GameState; ass
     const space = state.ruleset.board.spaces[i];
     items.push(
       <li key={i} className="flex items-center gap-1.5">
-        {space?.kind === 'property' ? <span className="h-3 w-3 rounded-sm" style={{ background: groupColor(space.group) }} /> : space && spaceIcon(space)}
+        {space?.kind === 'property' ? (
+          <span className="h-3 w-3 rounded-sm" style={{ background: groupColor(space.group) }} />
+        ) : (
+          space && spaceIcon(space)
+        )}
         {space?.name}
       </li>,
     );
@@ -418,8 +424,8 @@ function DebtDeal({
   return (
     <div className="flex flex-col gap-4 text-sm">
       <p className="text-stone-300">
-        Você deve {money(debtsOf(state, myId))} e tem {money(me?.cash ?? 0)}. Ofereça imóveis a quem você deve para abater parte da dívida, ou
-        leiloe um imóvel para todos.
+        Você deve {money(debtsOf(state, myId))} e tem {money(me?.cash ?? 0)}. Ofereça imóveis a quem você deve para abater parte da dívida,
+        ou leiloe um imóvel para todos.
       </p>
       <button type="button" onClick={onAuction} className="min-h-11 rounded-xl bg-stone-700 font-semibold">
         🔨 Leiloar um imóvel

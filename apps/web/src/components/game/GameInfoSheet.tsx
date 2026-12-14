@@ -1,7 +1,17 @@
 // "Partida" sheet: Hora Extra, the rules of this room and the event log.
 import type { ActionBody, GameEvent, GameState } from '@dono-da-rua/game-core';
 import { money } from '../../game/text';
-import { AUCTION_LIMIT_CHOICES, auctionLimit, autoBuy, autoEndTurn, tipsOn, tipsSeen, turnAlert, usePref, type Pref } from '../../game/prefs';
+import {
+  AUCTION_LIMIT_CHOICES,
+  auctionLimit,
+  autoBuy,
+  autoEndTurn,
+  tipsOn,
+  tipsSeen,
+  turnAlert,
+  usePref,
+  type Pref,
+} from '../../game/prefs';
 import { EventText, eventRowClass } from './EventText';
 import { BottomSheet } from '../BottomSheet';
 import { confirmThen } from '../ConfirmDialog';
@@ -29,8 +39,8 @@ export function GameInfoSheet({ state, myId, log, act, onClose, onDownloadRecord
           <section className="flex flex-col gap-2 rounded-xl bg-stone-800 p-3">
             <h3 className="font-bold">⏱️ Hora Extra</h3>
             <p className="text-stone-300">
-              Prejuízos ×{config.overtime.multiplier} por {config.overtime.rounds} rodadas. No fim, vence o maior patrimônio. Começa só se todos
-              aceitarem.
+              Prejuízos ×{config.overtime.multiplier} por {config.overtime.rounds} rodadas. No fim, vence o maior patrimônio. Começa só se
+              todos aceitarem.
             </p>
             {state.overtime.status === 'active' && (
               <p className="font-bold text-red-300">Valendo até a rodada {state.overtime.endsAtRound}.</p>
@@ -55,7 +65,9 @@ export function GameInfoSheet({ state, myId, log, act, onClose, onDownloadRecord
 
         <section className="flex flex-col gap-1 rounded-xl bg-stone-800 p-3 text-stone-300">
           <h3 className="font-bold text-stone-100">Regras desta sala</h3>
-          <span>Largada: {money(config.passStartAmount)} · Fiança: {money(config.jailFine)}</span>
+          <span>
+            Largada: {money(config.passStartAmount)} · Fiança: {money(config.jailFine)}
+          </span>
           {(config.exactStartBonus ?? 0) > 0 && <span>⭐ Parar na Largada: mais {money(config.exactStartBonus)} de bônus</span>}
           <span>
             {rules.freeParkingJackpot ? '✅' : '❌'} Prêmio na Parada Livre

@@ -100,9 +100,7 @@ export function AuctionSheet({ state, myId, looks, act, onClose }: AuctionSheetP
           )
         ) : myTurn ? (
           <div className="flex flex-col gap-2">
-            <p className="text-center text-sm text-stone-300">
-              Sua vez de dar lance · você tem {money(me?.cash ?? 0)}
-            </p>
+            <p className="text-center text-sm text-stone-300">Sua vez de dar lance · você tem {money(me?.cash ?? 0)}</p>
             <div className="grid grid-cols-4 gap-2">
               {options.map((amount, i) => (
                 <button

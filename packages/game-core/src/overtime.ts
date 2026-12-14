@@ -10,7 +10,12 @@ export function proposeOvertime(ctx: Ctx, actorId: PlayerId): void {
   if (state.overtime.status !== 'off') throw new RuleError('OVERTIME_UNAVAILABLE', 'A Hora Extra já foi proposta ou já começou.');
 
   // Bots always accept (REGRAS.md, sections 12 and 14).
-  const votes = [actorId, ...alivePlayers(state).filter((p) => p.isBot && p.id !== actorId).map((p) => p.id)];
+  const votes = [
+    actorId,
+    ...alivePlayers(state)
+      .filter((p) => p.isBot && p.id !== actorId)
+      .map((p) => p.id),
+  ];
   state.overtime = { status: 'voting', votes };
   emit(ctx, { type: 'overtimeProposed', playerId: actorId });
   checkOvertimeVotes(ctx);

@@ -215,13 +215,11 @@ export class GuestSession extends ViewStore<SessionView> implements Session {
   private localLobby(lobby: LobbyView): LobbyView {
     return {
       ...lobby,
-      players: lobby.players.map((p) =>
-        ({
-          ...p,
-          takeoverAt: typeof p.takeoverAt === 'number' ? p.takeoverAt - this.clockOffset : null,
-          idle: p.idle === true,
-        }),
-      ),
+      players: lobby.players.map((p) => ({
+        ...p,
+        takeoverAt: typeof p.takeoverAt === 'number' ? p.takeoverAt - this.clockOffset : null,
+        idle: p.idle === true,
+      })),
     };
   }
 

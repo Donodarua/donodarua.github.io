@@ -1,14 +1,5 @@
 // Read-only queries over the game state, plus the shared error type and action context.
-import type {
-  GameEvent,
-  GameState,
-  OwnableSpace,
-  Phase,
-  Player,
-  PlayerId,
-  PropertyState,
-  Space,
-} from './types';
+import type { GameEvent, GameState, OwnableSpace, Phase, Player, PlayerId, PropertyState, Space } from './types';
 
 export class RuleError extends Error {
   constructor(

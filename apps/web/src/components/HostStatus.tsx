@@ -8,7 +8,10 @@ export function HostStatus() {
     status === 'active'
       ? { text: '🔆 Tela mantida ativa', style: 'bg-green-950 text-green-200' }
       : status === 'unsupported'
-        ? { text: '⚠️ Este navegador não consegue manter a tela ligada. Desative o descanso de tela.', style: 'bg-amber-950 text-amber-200' }
+        ? {
+            text: '⚠️ Este navegador não consegue manter a tela ligada. Desative o descanso de tela.',
+            style: 'bg-amber-950 text-amber-200',
+          }
         : status === 'off'
           ? null
           : { text: '⚠️ Não foi possível manter a tela ligada. Toque na tela de vez em quando.', style: 'bg-amber-950 text-amber-200' };

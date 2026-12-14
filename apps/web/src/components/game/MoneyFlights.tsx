@@ -23,7 +23,11 @@ function Flight({ flight }: { flight: MoneyFlight }) {
     el.animate(
       [
         { transform: `translate(${a.x}px, ${a.y}px) translate(-50%, -50%) scale(0.6)`, opacity: 0 },
-        { transform: `translate(${(a.x + b.x) / 2}px, ${Math.min(a.y, b.y) - 40}px) translate(-50%, -50%) scale(1.1)`, opacity: 1, offset: 0.5 },
+        {
+          transform: `translate(${(a.x + b.x) / 2}px, ${Math.min(a.y, b.y) - 40}px) translate(-50%, -50%) scale(1.1)`,
+          opacity: 1,
+          offset: 0.5,
+        },
         { transform: `translate(${b.x}px, ${b.y}px) translate(-50%, -50%) scale(0.8)`, opacity: 0 },
       ],
       { duration: FLIGHT_MS, easing: 'ease-in-out', fill: 'forwards' },

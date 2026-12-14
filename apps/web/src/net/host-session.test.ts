@@ -24,7 +24,13 @@ async function openHost(network: MemoryNetwork, store: KeyValueStore = memorySto
   return host;
 }
 
-async function join(network: MemoryNetwork, code: string, name: string, store: KeyValueStore = memoryStore(), extra: Partial<Profile> = {}) {
+async function join(
+  network: MemoryNetwork,
+  code: string,
+  name: string,
+  store: KeyValueStore = memoryStore(),
+  extra: Partial<Profile> = {},
+) {
   const guest = new GuestSession({ transport: network.transport(), store, profile: profile(name, extra), code });
   await guest.start();
   await flush();

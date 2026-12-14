@@ -75,39 +75,47 @@ export function Transfer({ profile, career, canExport, onImport }: TransferProps
   return (
     <div className="flex flex-col gap-6">
       {canExport && (
-      <section className="flex flex-col gap-2 rounded-2xl bg-stone-800 p-4">
-        <h2 className="font-bold">📤 Levar para outro aparelho</h2>
-        <p className="text-sm text-stone-300">
-          Gere um código com o seu visual, estatísticas e conquistas. No outro aparelho, abra Meu perfil, vá em Levar e cole o
-          código.
-        </p>
-        {!code ? (
-          <button type="button" onClick={() => void generate()} disabled={busy} className="min-h-11 rounded-xl bg-amber-400 font-bold text-stone-900">
-            Gerar código do perfil
-          </button>
-        ) : (
-          <>
-            <textarea
-              readOnly
-              value={code}
-              onFocus={(e) => e.currentTarget.select()}
-              rows={4}
-              className="rounded-xl border-2 border-stone-600 bg-stone-900 p-2 font-mono text-xs break-all text-stone-300"
-            />
-            <p className="text-xs text-stone-400">{code.length.toLocaleString('pt-BR')} caracteres. Com foto, o código fica maior.</p>
-            <div className="flex gap-2">
-              <button type="button" onClick={() => void copy()} className="min-h-11 flex-1 rounded-xl bg-amber-400 font-bold text-stone-900">
-                {copied ? '✅ Copiado' : '📋 Copiar'}
-              </button>
-              {'share' in navigator && (
-                <button type="button" onClick={() => void share()} className="min-h-11 flex-1 rounded-xl bg-stone-700 font-semibold">
-                  📲 Enviar
+        <section className="flex flex-col gap-2 rounded-2xl bg-stone-800 p-4">
+          <h2 className="font-bold">📤 Levar para outro aparelho</h2>
+          <p className="text-sm text-stone-300">
+            Gere um código com o seu visual, estatísticas e conquistas. No outro aparelho, abra Meu perfil, vá em Levar e cole o código.
+          </p>
+          {!code ? (
+            <button
+              type="button"
+              onClick={() => void generate()}
+              disabled={busy}
+              className="min-h-11 rounded-xl bg-amber-400 font-bold text-stone-900"
+            >
+              Gerar código do perfil
+            </button>
+          ) : (
+            <>
+              <textarea
+                readOnly
+                value={code}
+                onFocus={(e) => e.currentTarget.select()}
+                rows={4}
+                className="rounded-xl border-2 border-stone-600 bg-stone-900 p-2 font-mono text-xs break-all text-stone-300"
+              />
+              <p className="text-xs text-stone-400">{code.length.toLocaleString('pt-BR')} caracteres. Com foto, o código fica maior.</p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => void copy()}
+                  className="min-h-11 flex-1 rounded-xl bg-amber-400 font-bold text-stone-900"
+                >
+                  {copied ? '✅ Copiado' : '📋 Copiar'}
                 </button>
-              )}
-            </div>
-          </>
-        )}
-      </section>
+                {'share' in navigator && (
+                  <button type="button" onClick={() => void share()} className="min-h-11 flex-1 rounded-xl bg-stone-700 font-semibold">
+                    📲 Enviar
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </section>
       )}
 
       <section className="flex flex-col gap-2 rounded-2xl bg-stone-800 p-4">

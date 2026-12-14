@@ -61,15 +61,11 @@ export function moveSteps(ctx: Ctx, playerId: PlayerId, steps: number): void {
 
   if (steps > 0 && from + steps >= size) {
     const exact = to === 0;
-    const pass =
-      state.config.passStartAmount * (exact && state.config.houseRules.doubleOnExactStart ? 2 : 1) * cityStartMultiplier(state);
+    const pass = state.config.passStartAmount * (exact && state.config.houseRules.doubleOnExactStart ? 2 : 1) * cityStartMultiplier(state);
     // Games saved before the bonus existed get the default.
     const bonus = exact ? (state.config.exactStartBonus ?? DEFAULT_CONFIG.exactStartBonus) : 0;
     credit(ctx, playerId, pass + bonus);
-    emit(
-      ctx,
-      bonus > 0 ? { type: 'passedStart', playerId, amount: pass + bonus, bonus } : { type: 'passedStart', playerId, amount: pass },
-    );
+    emit(ctx, bonus > 0 ? { type: 'passedStart', playerId, amount: pass + bonus, bonus } : { type: 'passedStart', playerId, amount: pass });
   }
 
   player.position = to;

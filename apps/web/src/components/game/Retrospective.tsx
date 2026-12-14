@@ -15,7 +15,12 @@ function compact(value: number): string {
 
 function WorthChart({ state, looks }: { state: GameState; looks: Map<string, PlayerLook> }) {
   const worth = state.chronicle?.worth ?? {};
-  const series = state.players.map((p) => ({ id: p.id, name: p.name, color: looks.get(p.id)?.color ?? '#a8a29e', points: worth[p.id] ?? [] }));
+  const series = state.players.map((p) => ({
+    id: p.id,
+    name: p.name,
+    color: looks.get(p.id)?.color ?? '#a8a29e',
+    points: worth[p.id] ?? [],
+  }));
   const length = Math.max(0, ...series.map((s) => s.points.length));
   const [hover, setHover] = useState<number | null>(null);
   if (length < 2) return null;
@@ -25,9 +30,7 @@ function WorthChart({ state, looks }: { state: GameState; looks: Map<string, Pla
   const y = (v: number) => PAD.top + (1 - v / max) * (H - PAD.top - PAD.bottom);
   const ticks = [0, max / 2, max];
   // End labels, pushed apart so names never overlap.
-  const ends = series
-    .map((s) => ({ ...s, end: y(s.points.at(-1) ?? 0) }))
-    .sort((a, b) => a.end - b.end);
+  const ends = series.map((s) => ({ ...s, end: y(s.points.at(-1) ?? 0) })).sort((a, b) => a.end - b.end);
   for (let i = 1; i < ends.length; i++) ends[i]!.end = Math.max(ends[i]!.end, ends[i - 1]!.end + 11);
 
   const pick = (clientX: number, rect: DOMRect) => {
@@ -114,15 +117,31 @@ function highlightText(h: Highlight, name: (id: string | undefined) => string): 
     case 'biggestRent':
       return { icon: '💰', title: 'Maior aluguel', text: `${name(h.otherId)} pagou ${money(h.amount)} a ${name(h.playerId)}` };
     case 'bestDeal':
-      return { icon: '🤝', title: 'Melhor negócio', text: `${name(h.playerId)} levou ${money(h.amount)} a mais na troca com ${name(h.otherId)}` };
+      return {
+        icon: '🤝',
+        title: 'Melhor negócio',
+        text: `${name(h.playerId)} levou ${money(h.amount)} a mais na troca com ${name(h.otherId)}`,
+      };
     case 'landlord':
       return { icon: '🏘️', title: 'Rei do aluguel', text: `${name(h.playerId)} recebeu ${money(h.amount)} de aluguel` };
     case 'unlucky':
-      return { icon: '🥲', title: 'Azarado da noite', text: `${name(h.playerId)} pagou ${money(h.amount)} entre aluguéis, impostos e cartas` };
+      return {
+        icon: '🥲',
+        title: 'Azarado da noite',
+        text: `${name(h.playerId)} pagou ${money(h.amount)} entre aluguéis, impostos e cartas`,
+      };
     case 'doubles':
-      return { icon: '🎲', title: 'Mão boa nos dados', text: `${name(h.playerId)} tirou ${h.amount} ${h.amount === 1 ? 'dupla' : 'duplas'}` };
+      return {
+        icon: '🎲',
+        title: 'Mão boa nos dados',
+        text: `${name(h.playerId)} tirou ${h.amount} ${h.amount === 1 ? 'dupla' : 'duplas'}`,
+      };
     case 'jailbird':
-      return { icon: '🚔', title: 'Freguês da prisão', text: `${name(h.playerId)} foi preso ${h.amount} ${h.amount === 1 ? 'vez' : 'vezes'}` };
+      return {
+        icon: '🚔',
+        title: 'Freguês da prisão',
+        text: `${name(h.playerId)} foi preso ${h.amount} ${h.amount === 1 ? 'vez' : 'vezes'}`,
+      };
   }
 }
 

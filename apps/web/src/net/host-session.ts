@@ -24,7 +24,16 @@ import { BotDriver } from './host-bots';
 import { ChatRoom } from './host-chat';
 import { newHostPlayer, type HostPlayer } from './host-player';
 import { Presence } from './host-presence';
-import { DEFAULT_IDLE_SEC, DEFAULT_TAKEOVER_SEC, HEARTBEAT_INTERVAL_MS, isGuestMessage, type GuestMessage, type HostMessage, type LobbyView, type Reaction } from './protocol';
+import {
+  DEFAULT_IDLE_SEC,
+  DEFAULT_TAKEOVER_SEC,
+  HEARTBEAT_INTERVAL_MS,
+  isGuestMessage,
+  type GuestMessage,
+  type HostMessage,
+  type LobbyView,
+  type Reaction,
+} from './protocol';
 import { startRecording, type GameRecording } from './recording';
 import { generateRoomCode, hostPeerId } from './room-code';
 import { appendLog, appendReaction, cleanAchievements, ViewStore, type HostControls, type Session, type SessionView } from './session';

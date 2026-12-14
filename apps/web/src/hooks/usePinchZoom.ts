@@ -1,11 +1,5 @@
 // Pinch, drag and double-tap zoom for the board, with plain pointer events and a CSS transform.
-import {
-  useCallback,
-  useRef,
-  useState,
-  type MouseEvent as ReactMouseEvent,
-  type PointerEvent as ReactPointerEvent,
-} from 'react';
+import { useCallback, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 
 export const MIN_SCALE = 1;
 export const MAX_SCALE = 3;

@@ -204,20 +204,16 @@ function worstRent(state: GameState, me: PlayerId): number {
     if (!prop || prop.owner === null || prop.owner === me || prop.mortgaged) return;
     const space = ownable(state, index);
     if (!space) return;
-    let rent = 0;
+    let rent: number;
     if (space.kind === 'property') {
       const base = space.rents[prop.level] ?? 0;
       rent = prop.level === 0 && completesGroup(state, prop.owner, index) ? base * 2 : base;
     } else if (space.kind === 'transit') {
-      const count = state.properties.filter(
-        (p, i) => p?.owner === prop.owner && ownable(state, i)?.kind === 'transit',
-      ).length;
+      const count = state.properties.filter((p, i) => p?.owner === prop.owner && ownable(state, i)?.kind === 'transit').length;
       rent = state.ruleset.board.transitRents[count - 1] ?? 0;
     } else {
       const table = state.ruleset.board.utilityMultipliers;
-      const count = state.properties.filter(
-        (p, i) => p?.owner === prop.owner && ownable(state, i)?.kind === 'utility',
-      ).length;
+      const count = state.properties.filter((p, i) => p?.owner === prop.owner && ownable(state, i)?.kind === 'utility').length;
       rent = AVERAGE_DICE * (table[Math.min(count, table.length) - 1] ?? 0);
     }
     worst = Math.max(worst, rent);
@@ -303,7 +299,10 @@ function fallbacks(state: GameState, me: Player): ActionBody[] {
     case 'buyDecision':
       return [{ type: 'declineBuy' }, { type: 'buy' }];
     case 'cardChoice':
-      return [{ type: 'chooseCard', option: 0 }, { type: 'chooseCard', option: 1 }];
+      return [
+        { type: 'chooseCard', option: 0 },
+        { type: 'chooseCard', option: 1 },
+      ];
     default:
       return [{ type: 'roll' }, { type: 'endTurn' }];
   }
@@ -531,9 +530,7 @@ function counterOffer(
 
 function assetsWorth(state: GameState, assets: TradeAssets): number {
   return (
-    assets.money +
-    assets.jailFreeCards * JAIL_CARD_VALUE +
-    assets.properties.reduce((sum, i) => sum + (ownable(state, i)?.price ?? 0), 0)
+    assets.money + assets.jailFreeCards * JAIL_CARD_VALUE + assets.properties.reduce((sum, i) => sum + (ownable(state, i)?.price ?? 0), 0)
   );
 }
 
@@ -636,8 +633,7 @@ function planBuy(state: GameState, me: Player, level: BotLevel, rand: Rand): Act
     case 'medium':
       return left >= keep || completesGroup(state, me.id, space) ? { type: 'buy' } : { type: 'declineBuy' };
     case 'hard': {
-      const strategic =
-        completesGroup(state, me.id, space) || bestOpponentGain(state, me.id, space) > 0 || target.kind === 'transit';
+      const strategic = completesGroup(state, me.id, space) || bestOpponentGain(state, me.id, space) > 0 || target.kind === 'transit';
       return left >= keep / 2 || strategic ? { type: 'buy' } : { type: 'declineBuy' };
     }
   }

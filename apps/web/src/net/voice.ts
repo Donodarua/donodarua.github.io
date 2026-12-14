@@ -60,9 +60,7 @@ export class VoiceMesh extends ViewStore<VoiceView> {
   /** Called whenever the lobby changes: connects to new voice participants, drops the ones who left. */
   sync(participants: VoiceParticipant[], myVoiceId: string | null): void {
     if (!this.stream || !myVoiceId) return;
-    const wanted = new Set(
-      participants.filter((p) => p.inVoice && p.voiceId && p.voiceId !== myVoiceId).map((p) => p.voiceId as string),
-    );
+    const wanted = new Set(participants.filter((p) => p.inVoice && p.voiceId && p.voiceId !== myVoiceId).map((p) => p.voiceId as string));
     for (const id of [...this.calls.keys()]) {
       if (!wanted.has(id)) this.drop(id);
     }
@@ -136,5 +134,4 @@ export class VoiceMesh extends ViewStore<VoiceView> {
   private setCallState(id: string, state: CallState): void {
     this.update({ calls: { ...this.getView().calls, [id]: state } });
   }
-
 }

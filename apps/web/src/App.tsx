@@ -1,5 +1,5 @@
 import type { CareerRecord } from '@dono-da-rua/game-core';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AchievementToast } from './components/AchievementToast';
 import { ConfirmHost } from './components/ConfirmDialog';
 import { trackCareer } from './game/career-tracker';
@@ -14,8 +14,9 @@ import type { Profile } from './profile/types';
 import { UpdateBanner } from './pwa/UpdateBanner';
 import type { GameRecording } from './net/recording';
 import { Home } from './screens/Home';
-import { Replay } from './screens/Replay';
-import { ProfileScreen } from './screens/Profile';
+// Screens most visits never open load on demand.
+const Replay = lazy(() => import('./screens/Replay').then((m) => ({ default: m.Replay })));
+const ProfileScreen = lazy(() => import('./screens/Profile').then((m) => ({ default: m.ProfileScreen })));
 import { Room } from './screens/Room';
 
 interface ActiveRoom {
@@ -89,7 +90,7 @@ export function App() {
 
   if (!profile || editing) {
     return (
-      <>
+      <Suspense fallback={<Loading />}>
         <ProfileScreen
           initial={profile ?? emptyProfile()}
           career={career}
@@ -109,7 +110,7 @@ export function App() {
           }}
         />
         {toast}
-      </>
+      </Suspense>
     );
   }
 
@@ -150,18 +151,18 @@ export function App() {
     setRoom(null);
   };
 
-  if (replay) return <Replay recording={replay} onClose={() => setReplay(null)} />;
+  if (replay) {
+    return (
+      <Suspense fallback={<Loading />}>
+        <Replay recording={replay} onClose={() => setReplay(null)} />
+      </Suspense>
+    );
+  }
 
   if (room) {
     return (
       <>
-        <Room
-          session={room.session}
-          host={room.host}
-          transport={room.transport}
-          onLeave={leave}
-          onEditProfile={() => setEditing(true)}
-        />
+        <Room session={room.session} host={room.host} transport={room.transport} onLeave={leave} onEditProfile={() => setEditing(true)} />
         {toast}
       </>
     );
@@ -169,19 +170,23 @@ export function App() {
 
   return (
     <>
-    <Home
-      profile={profile}
-      career={career}
-      initialCode={initialCode}
-      savedRoomCode={savedRoom?.code ?? null}
-      notice={notice}
-      onEditProfile={() => setEditing(true)}
-      onCreate={() => openHost(false)}
-      onResume={() => openHost(true)}
-      onJoin={join}
-      onReplay={setReplay}
-    />
-    {toast}
+      <Home
+        profile={profile}
+        career={career}
+        initialCode={initialCode}
+        savedRoomCode={savedRoom?.code ?? null}
+        notice={notice}
+        onEditProfile={() => setEditing(true)}
+        onCreate={() => openHost(false)}
+        onResume={() => openHost(true)}
+        onJoin={join}
+        onReplay={setReplay}
+      />
+      {toast}
     </>
   );
+}
+
+function Loading() {
+  return <p className="p-6 text-center text-stone-400">Carregando...</p>;
 }

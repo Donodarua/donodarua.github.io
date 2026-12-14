@@ -21,7 +21,11 @@ function serviceWorker(): Plugin {
         ...Object.keys(bundle),
         ...publicFiles
           .filter((entry) => entry.isFile())
-          .map((entry) => join(entry.parentPath, entry.name).slice(publicDir.length + 1).replaceAll('\\', '/')),
+          .map((entry) =>
+            join(entry.parentPath, entry.name)
+              .slice(publicDir.length + 1)
+              .replaceAll('\\', '/'),
+          ),
       ];
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: serviceWorkerSource(files) });
     },

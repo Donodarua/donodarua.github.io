@@ -13,11 +13,7 @@ export function TipBanner({ state, myId, hidden }: { state: GameState; myId: str
       <span aria-hidden>💡</span>
       <p className="flex-1">{tip.text}</p>
       <div className="flex shrink-0 flex-col items-end gap-1">
-        <button
-          type="button"
-          onClick={() => tipsSeen.set([...seen, tip.id])}
-          className="min-h-9 rounded-lg bg-sky-700 px-3 font-semibold"
-        >
+        <button type="button" onClick={() => tipsSeen.set([...seen, tip.id])} className="min-h-9 rounded-lg bg-sky-700 px-3 font-semibold">
           Entendi
         </button>
         <button type="button" onClick={() => tipsOn.set(false)} className="text-xs text-sky-300 underline">

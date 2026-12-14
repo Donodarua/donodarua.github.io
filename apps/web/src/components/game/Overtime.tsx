@@ -36,8 +36,8 @@ export function OvertimeVote({ state, myId, act }: { state: GameState; myId: str
       <div className="animate-sheet-up flex flex-col gap-2 rounded-2xl border border-amber-400 bg-stone-900 p-4 shadow-2xl">
         <p className="font-bold">⏱️ Votação da Hora Extra</p>
         <p className="text-sm text-stone-300">
-          Prejuízos ×{state.config.overtime.multiplier} por {state.config.overtime.rounds} rodadas; depois vence o maior patrimônio. Precisa de
-          todos.
+          Prejuízos ×{state.config.overtime.multiplier} por {state.config.overtime.rounds} rodadas; depois vence o maior patrimônio. Precisa
+          de todos.
         </p>
         <p className="text-sm text-stone-400">
           Aceitaram: {ot.votes.map((id) => playerName(state, id)).join(', ') || 'ninguém ainda'} ({ot.votes.length}/{alive.length})

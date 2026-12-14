@@ -1,12 +1,4 @@
-import {
-  findAvatar,
-  findFont,
-  findFrame,
-  findNameColor,
-  findPawn,
-  findPlayerColor,
-  findTitle,
-} from '../profile/catalog';
+import { findAvatar, findFont, findFrame, findNameColor, findPawn, findPlayerColor, findTitle } from '../profile/catalog';
 import type { Profile } from '../profile/types';
 
 export function Avatar({ profile, size = 48 }: { profile: Profile; size?: number }) {
@@ -17,7 +9,9 @@ export function Avatar({ profile, size = 48 }: { profile: Profile; size?: number
 
   let face;
   if (profile.avatar.kind === 'photo') {
-    face = <img src={profile.avatar.dataUrl} alt="" className="relative rounded-full object-cover" style={{ width: inner, height: inner }} />;
+    face = (
+      <img src={profile.avatar.dataUrl} alt="" className="relative rounded-full object-cover" style={{ width: inner, height: inner }} />
+    );
   } else {
     const avatar = findAvatar(profile.avatar.id);
     face = (

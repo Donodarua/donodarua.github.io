@@ -17,10 +17,7 @@ export function VoiceControls({ view, session, transport, compact = false }: Voi
   useEffect(() => () => mesh?.destroy(), [mesh]);
 
   const empty = useMemo(() => ({ joined: false, muted: false, error: null, calls: {} }), []);
-  const voice = useSyncExternalStore(
-    mesh?.subscribe ?? (() => () => undefined),
-    mesh?.getView ?? (() => empty),
-  );
+  const voice = useSyncExternalStore(mesh?.subscribe ?? (() => () => undefined), mesh?.getView ?? (() => empty));
 
   const participants = view.lobby?.players;
   useEffect(() => {
@@ -105,11 +102,7 @@ export function VoiceControls({ view, session, transport, compact = false }: Voi
   if (!voice.joined) {
     return (
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => void mesh.join()}
-          className="min-h-11 rounded-xl bg-stone-700 px-3 text-sm font-semibold"
-        >
+        <button type="button" onClick={() => void mesh.join()} className="min-h-11 rounded-xl bg-stone-700 px-3 text-sm font-semibold">
           🎙️ Entrar no áudio
         </button>
         {voice.error && <span className="text-xs text-red-400">{voice.error}</span>}

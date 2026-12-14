@@ -42,12 +42,7 @@ describe('board data (REGRAS.md, Anexo A)', () => {
     const all = [...CLASSIC_DECKS.luck, ...CLASSIC_DECKS.setback];
     expect(new Set(all.map((c) => c.id)).size).toBe(38);
     const destinations = all.flatMap((c) => (c.effect.type === 'advanceTo' ? [c.effect.space] : []));
-    expect(destinations.map((i) => spaces[i]?.name)).toEqual([
-      'Largada',
-      'Avenida Diamante',
-      'Largo do Chorinho',
-      'Beco do Gato Preto',
-    ]);
+    expect(destinations.map((i) => spaces[i]?.name)).toEqual(['Largada', 'Avenida Diamante', 'Largo do Chorinho', 'Beco do Gato Preto']);
   });
 });
 

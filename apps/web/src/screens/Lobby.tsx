@@ -29,7 +29,9 @@ export function Lobby({ view, host }: LobbyProps) {
     }
   };
   const share = () => {
-    void navigator.share({ title: 'Dono da Rua', text: `Entra na minha sala do Dono da Rua! Código ${view.code}`, url: link }).catch(() => undefined);
+    void navigator
+      .share({ title: 'Dono da Rua', text: `Entra na minha sala do Dono da Rua! Código ${view.code}`, url: link })
+      .catch(() => undefined);
   };
 
   return (
@@ -52,9 +54,7 @@ export function Lobby({ view, host }: LobbyProps) {
       {host && <HostStatus />}
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-bold tracking-wide text-stone-300 uppercase">
-          Jogadores ({lobby.players.length}/6)
-        </h2>
+        <h2 className="text-sm font-bold tracking-wide text-stone-300 uppercase">Jogadores ({lobby.players.length}/6)</h2>
         <ul className="flex flex-col gap-2">
           {lobby.players.map((player) => (
             <li key={player.id} className="flex flex-col gap-2 rounded-2xl bg-stone-800 p-3">
@@ -111,8 +111,8 @@ export function Lobby({ view, host }: LobbyProps) {
             ))}
           </div>
           <p className="text-xs text-stone-400">
-            Fácil compra quase tudo e nunca negocia. Médio compra com critério, constrói e aceita boas trocas. Difícil guarda
-            reserva, bloqueia grupos e propõe trocas.
+            Fácil compra quase tudo e nunca negocia. Médio compra com critério, constrói e aceita boas trocas. Difícil guarda reserva,
+            bloqueia grupos e propõe trocas.
           </p>
         </section>
       )}

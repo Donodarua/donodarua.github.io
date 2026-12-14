@@ -17,8 +17,6 @@ describe('room codes', () => {
 
   it('builds the broker id and the invite link', () => {
     expect(hostPeerId('K7QF3X')).toBe('dono-da-rua-K7QF3X');
-    expect(inviteLink('K7QF3X', 'https://exemplo.github.io/dono-da-rua/?x=1#y')).toBe(
-      'https://exemplo.github.io/dono-da-rua/?sala=K7QF3X',
-    );
+    expect(inviteLink('K7QF3X', 'https://exemplo.github.io/dono-da-rua/?x=1#y')).toBe('https://exemplo.github.io/dono-da-rua/?sala=K7QF3X');
   });
 });

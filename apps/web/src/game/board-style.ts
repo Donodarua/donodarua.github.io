@@ -58,7 +58,20 @@ export function groupColor(group: string): string {
 
 /** Words dropped when shortening a street name for the small board cells. */
 const FILLER = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
-const PREFIX = new Set(['rua', 'avenida', 'travessa', 'ladeira', 'largo', 'praça', 'alameda', 'viela', 'beco', 'boulevard', 'morro', 'ilha']);
+const PREFIX = new Set([
+  'rua',
+  'avenida',
+  'travessa',
+  'ladeira',
+  'largo',
+  'praça',
+  'alameda',
+  'viela',
+  'beco',
+  'boulevard',
+  'morro',
+  'ilha',
+]);
 
 /** Short label for a board cell, e.g. "Beco do Gato Preto" -> "Gato Preto". */
 export function shortName(space: Space): string {

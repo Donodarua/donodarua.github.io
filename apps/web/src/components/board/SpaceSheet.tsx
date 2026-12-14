@@ -86,7 +86,9 @@ export function SpaceSheet({ state, index, looks, onClose }: SpaceSheetProps) {
 
         {space.kind === 'property' && (
           <>
-            <p className="text-stone-400">Grupo {GROUP_LABELS[space.group] ?? space.group}. Com o grupo completo, o aluguel sem casas dobra.</p>
+            <p className="text-stone-400">
+              Grupo {GROUP_LABELS[space.group] ?? space.group}. Com o grupo completo, o aluguel sem casas dobra.
+            </p>
             <table className="w-full">
               <tbody>
                 {space.rents.map((rent, level) => (
@@ -105,7 +107,9 @@ export function SpaceSheet({ state, index, looks, onClose }: SpaceSheetProps) {
             <tbody>
               {board.transitRents.map((rent, i) => (
                 <tr key={i}>
-                  <td className="py-0.5">Dono com {i + 1} {i === 0 ? 'linha' : 'linhas'}</td>
+                  <td className="py-0.5">
+                    Dono com {i + 1} {i === 0 ? 'linha' : 'linhas'}
+                  </td>
                   <td className="py-0.5 text-right">{money(rent)}</td>
                 </tr>
               ))}
@@ -113,8 +117,8 @@ export function SpaceSheet({ state, index, looks, onClose }: SpaceSheetProps) {
           </table>
         )}
 
-        {space.kind === 'utility' && (
-          new Set(board.utilityMultipliers).size === 1 ? (
+        {space.kind === 'utility' &&
+          (new Set(board.utilityMultipliers).size === 1 ? (
             <p>
               Quem cai aqui paga {money(board.utilityMultipliers[0] ?? 0)} por ponto dos dados. Exemplo: dados somam 6, paga{' '}
               {money((board.utilityMultipliers[0] ?? 0) * 6)}.
@@ -127,13 +131,14 @@ export function SpaceSheet({ state, index, looks, onClose }: SpaceSheetProps) {
                 </li>
               ))}
             </ul>
-          )
-        )}
+          ))}
 
         {space.kind === 'tax' && <p>Quem cai aqui paga {money(space.amount)} ao banco.</p>}
         {space.kind === 'card' && <p>Quem cai aqui tira uma carta de {space.deck === 'luck' ? 'Sorte' : 'Revés'}.</p>}
         {space.kind === 'freeParking' && state.config.houseRules.freeParkingJackpot && (
-          <p>Prêmio acumulado: <b>{money(state.freeParkingPot)}</b></p>
+          <p>
+            Prêmio acumulado: <b>{money(state.freeParkingPot)}</b>
+          </p>
         )}
         {ABOUT[space.kind] && <p>{ABOUT[space.kind]}</p>}
       </div>

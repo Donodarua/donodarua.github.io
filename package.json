@@ -8,10 +8,23 @@
     "build": "pnpm --filter @dono-da-rua/web build",
     "preview": "pnpm --filter @dono-da-rua/web preview",
     "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "e2e": "playwright test -c e2e/playwright.config.ts"
   },
   "devDependencies": {
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
-  }
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2",
+    "@typescript/native": "npm:typescript@^7.0.2"
+  },
+  "type": "module"
 }

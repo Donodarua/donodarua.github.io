@@ -3,7 +3,17 @@ import { useState, type ReactNode } from 'react';
 
 const money = (value: number) => `D$ ${value.toLocaleString('pt-BR')}`;
 
-function Toggle({ label, checked, onChange, disabled }: { label: ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled: boolean }) {
+function Toggle({
+  label,
+  checked,
+  onChange,
+  disabled,
+}: {
+  label: ReactNode;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  disabled: boolean;
+}) {
   return (
     <label className="flex min-h-11 items-center justify-between gap-3">
       <span className="text-sm">{label}</span>

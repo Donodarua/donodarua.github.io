@@ -5,19 +5,7 @@
 import { createPref } from './prefs';
 
 export type SoundName =
-  | 'dice'
-  | 'step'
-  | 'coin'
-  | 'pay'
-  | 'card'
-  | 'bid'
-  | 'hammer'
-  | 'build'
-  | 'jail'
-  | 'notify'
-  | 'fanfare'
-  | 'pop'
-  | 'achievement';
+  'dice' | 'step' | 'coin' | 'pay' | 'card' | 'bid' | 'hammer' | 'build' | 'jail' | 'notify' | 'fanfare' | 'pop' | 'achievement';
 
 const MUTE_KEY = 'dono-da-rua:muted';
 
@@ -70,7 +58,10 @@ const FILES = import.meta.glob('../assets/sounds/*.{mp3,ogg,wav,m4a}', {
 /** "../assets/sounds/dice-2.mp3" -> "dice". */
 function baseName(path: string): string {
   const file = path.split('/').pop() ?? '';
-  return file.replace(/\.[a-z0-9]+$/i, '').replace(/[-_ ]?\d+$/, '').toLowerCase();
+  return file
+    .replace(/\.[a-z0-9]+$/i, '')
+    .replace(/[-_ ]?\d+$/, '')
+    .toLowerCase();
 }
 
 const effectUrls = new Map<string, string[]>();

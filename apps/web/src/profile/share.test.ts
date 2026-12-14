@@ -46,7 +46,10 @@ describe('catalog and achievements', () => {
 
   it('every achievement unlocks at least one item', () => {
     for (const achievement of ACHIEVEMENTS) {
-      expect(ALL_ITEMS.some(({ item }) => item.unlockedBy === achievement.id), achievement.id).toBe(true);
+      expect(
+        ALL_ITEMS.some(({ item }) => item.unlockedBy === achievement.id),
+        achievement.id,
+      ).toBe(true);
     }
   });
 });

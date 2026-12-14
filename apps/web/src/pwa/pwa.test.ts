@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { installModeFor } from './pwa';
 import { buildVersion, precacheList, serviceWorkerSource } from './sw-source';
 
-const IPHONE_SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1';
-const IPHONE_CHROME = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/140.0 Mobile/15E148 Safari/604.1';
+const IPHONE_SAFARI =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1';
+const IPHONE_CHROME =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/140.0 Mobile/15E148 Safari/604.1';
 const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Safari/605.1.15';
 const ANDROID = 'Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36';
 
@@ -31,7 +33,15 @@ describe('installModeFor', () => {
 });
 
 describe('service worker source', () => {
-  const files = ['index.html', 'assets/index-abc.js', 'assets/index-abc.css', 'assets/music-x.mp3', 'assets/index-abc.js.map', 'sw.js', 'icon.svg'];
+  const files = [
+    'index.html',
+    'assets/index-abc.js',
+    'assets/index-abc.css',
+    'assets/music-x.mp3',
+    'assets/index-abc.js.map',
+    'sw.js',
+    'icon.svg',
+  ];
 
   it('precaches the app shell but not audio, source maps or itself', () => {
     expect(precacheList(files)).toEqual(['assets/index-abc.css', 'assets/index-abc.js', 'icon.svg', 'index.html']);

@@ -118,30 +118,117 @@ const snapshot = (ctx: AchievementContext, test: (state: GameState, me: PlayerId
 
 export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
   // Common
-  { id: 'first-game', name: 'Estreia', description: 'Termine a sua primeira partida.', rarity: 'common', check: (c) => c.stats.gamesPlayed >= 1 },
-  { id: 'first-purchase', name: 'Primeira escritura', description: 'Compre um imóvel.', rarity: 'common', check: (c) => c.stats.propertiesBought + c.stats.auctionsWon >= 1 },
-  { id: 'first-house', name: 'Pedra fundamental', description: 'Construa a sua primeira casa.', rarity: 'common', check: (c) => c.stats.housesBuilt >= 1 },
+  {
+    id: 'first-game',
+    name: 'Estreia',
+    description: 'Termine a sua primeira partida.',
+    rarity: 'common',
+    check: (c) => c.stats.gamesPlayed >= 1,
+  },
+  {
+    id: 'first-purchase',
+    name: 'Primeira escritura',
+    description: 'Compre um imóvel.',
+    rarity: 'common',
+    check: (c) => c.stats.propertiesBought + c.stats.auctionsWon >= 1,
+  },
+  {
+    id: 'first-house',
+    name: 'Pedra fundamental',
+    description: 'Construa a sua primeira casa.',
+    rarity: 'common',
+    check: (c) => c.stats.housesBuilt >= 1,
+  },
   { id: 'jailbird', name: 'Hóspede do xadrez', description: 'Vá para a prisão.', rarity: 'common', check: (c) => c.stats.jailVisits >= 1 },
-  { id: 'first-trade', name: 'Negócio fechado', description: 'Conclua uma negociação.', rarity: 'common', check: (c) => c.stats.tradesDone >= 1 },
-  { id: 'card-collector', name: 'Leitor de cartas', description: 'Tire 25 cartas de Sorte ou Revés.', rarity: 'common', check: (c) => c.stats.cardsDrawn >= 25 },
+  {
+    id: 'first-trade',
+    name: 'Negócio fechado',
+    description: 'Conclua uma negociação.',
+    rarity: 'common',
+    check: (c) => c.stats.tradesDone >= 1,
+  },
+  {
+    id: 'card-collector',
+    name: 'Leitor de cartas',
+    description: 'Tire 25 cartas de Sorte ou Revés.',
+    rarity: 'common',
+    check: (c) => c.stats.cardsDrawn >= 25,
+  },
   // Rare
-  { id: 'full-group', name: 'Quarteirão completo', description: 'Tenha todas as ruas de uma cor.', rarity: 'rare', check: (c) => snapshot(c, (s, me) => fullGroupsOwned(s, me) >= 1) },
+  {
+    id: 'full-group',
+    name: 'Quarteirão completo',
+    description: 'Tenha todas as ruas de uma cor.',
+    rarity: 'rare',
+    check: (c) => snapshot(c, (s, me) => fullGroupsOwned(s, me) >= 1),
+  },
   { id: 'first-hotel', name: 'Cinco estrelas', description: 'Construa um hotel.', rarity: 'rare', check: (c) => c.stats.hotelsBuilt >= 1 },
   { id: 'auction-won', name: 'Martelo batido', description: 'Vença um leilão.', rarity: 'rare', check: (c) => c.stats.auctionsWon >= 1 },
-  { id: 'big-rent', name: 'Cobrador', description: 'Receba um aluguel de D$ 1.000 ou mais de uma vez só.', rarity: 'rare', check: (c) => c.stats.biggestRent >= 1_000 },
-  { id: 'metro-line', name: 'Rei do metrô', description: 'Tenha as 4 estações de metrô ao mesmo tempo.', rarity: 'rare', check: (c) => snapshot(c, (s, me) => ownsAllOfKind(s, me, 'transit')) },
+  {
+    id: 'big-rent',
+    name: 'Cobrador',
+    description: 'Receba um aluguel de D$ 1.000 ou mais de uma vez só.',
+    rarity: 'rare',
+    check: (c) => c.stats.biggestRent >= 1_000,
+  },
+  {
+    id: 'metro-line',
+    name: 'Rei do metrô',
+    description: 'Tenha as 4 estações de metrô ao mesmo tempo.',
+    rarity: 'rare',
+    check: (c) => snapshot(c, (s, me) => ownsAllOfKind(s, me, 'transit')),
+  },
   { id: 'five-games', name: 'Freguês', description: 'Termine 5 partidas.', rarity: 'rare', check: (c) => c.stats.gamesPlayed >= 5 },
   // Epic
   { id: 'first-win', name: 'Primeira vitória', description: 'Vença uma partida.', rarity: 'epic', check: (c) => c.stats.wins >= 1 },
-  { id: 'overtime-survivor', name: 'Sobrevivente', description: 'Chegue ao fim de uma Hora Extra sem falir.', rarity: 'epic', check: (c) => c.justFinished && c.game?.overtime === true && snapshot(c, (s, me) => s.endReason === 'overtime' && !s.players.find((p) => p.id === me)?.bankrupt) },
-  { id: 'hotel-chain', name: 'Rede hoteleira', description: 'Tenha 3 hotéis ao mesmo tempo.', rarity: 'epic', check: (c) => snapshot(c, (s, me) => hotelsOwned(s, me) >= 3) },
-  { id: 'rentier', name: 'Rentista', description: 'Receba D$ 50.000 de aluguel somando todas as partidas.', rarity: 'epic', check: (c) => c.stats.rentReceived >= 50_000 },
+  {
+    id: 'overtime-survivor',
+    name: 'Sobrevivente',
+    description: 'Chegue ao fim de uma Hora Extra sem falir.',
+    rarity: 'epic',
+    check: (c) =>
+      c.justFinished &&
+      c.game?.overtime === true &&
+      snapshot(c, (s, me) => s.endReason === 'overtime' && !s.players.find((p) => p.id === me)?.bankrupt),
+  },
+  {
+    id: 'hotel-chain',
+    name: 'Rede hoteleira',
+    description: 'Tenha 3 hotéis ao mesmo tempo.',
+    rarity: 'epic',
+    check: (c) => snapshot(c, (s, me) => hotelsOwned(s, me) >= 3),
+  },
+  {
+    id: 'rentier',
+    name: 'Rentista',
+    description: 'Receba D$ 50.000 de aluguel somando todas as partidas.',
+    rarity: 'epic',
+    check: (c) => c.stats.rentReceived >= 50_000,
+  },
   { id: 'eviction', name: 'Despejo', description: 'Leve alguém à falência.', rarity: 'epic', check: (c) => c.stats.playersBankrupted >= 1 },
   // Legendary
   { id: 'ten-wins', name: 'Dono da Rua', description: 'Vença 10 partidas.', rarity: 'legendary', check: (c) => c.stats.wins >= 10 },
-  { id: 'comeback-win', name: 'Volta por cima', description: `Vença uma partida depois de ficar com menos de D$ ${COMEBACK_CASH} no bolso.`, rarity: 'legendary', check: (c) => c.justFinished && c.won && (c.game?.minCash ?? Infinity) < COMEBACK_CASH },
-  { id: 'win-streak', name: 'Imbatível', description: 'Vença 3 partidas seguidas.', rarity: 'legendary', check: (c) => c.stats.bestWinStreak >= 3 },
-  { id: 'monopolist', name: 'Monopolista', description: 'Tenha 3 grupos de cor completos ao mesmo tempo.', rarity: 'legendary', check: (c) => snapshot(c, (s, me) => fullGroupsOwned(s, me) >= 3) },
+  {
+    id: 'comeback-win',
+    name: 'Volta por cima',
+    description: `Vença uma partida depois de ficar com menos de D$ ${COMEBACK_CASH} no bolso.`,
+    rarity: 'legendary',
+    check: (c) => c.justFinished && c.won && (c.game?.minCash ?? Infinity) < COMEBACK_CASH,
+  },
+  {
+    id: 'win-streak',
+    name: 'Imbatível',
+    description: 'Vença 3 partidas seguidas.',
+    rarity: 'legendary',
+    check: (c) => c.stats.bestWinStreak >= 3,
+  },
+  {
+    id: 'monopolist',
+    name: 'Monopolista',
+    description: 'Tenha 3 grupos de cor completos ao mesmo tempo.',
+    rarity: 'legendary',
+    check: (c) => snapshot(c, (s, me) => fullGroupsOwned(s, me) >= 3),
+  },
 ];
 
 export function findAchievement(id: string): AchievementDefinition | undefined {

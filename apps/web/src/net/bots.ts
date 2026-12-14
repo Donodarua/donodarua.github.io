@@ -8,7 +8,7 @@ const BOT_AVATARS = ['robot', 'alien', 'ghost', 'clown', 'cool', 'nerd', 'owl', 
 /** A fresh bot profile whose name and pawn are not used by anyone in the room. */
 export function botProfile(used: readonly Profile[], random: () => number = Math.random): Profile {
   const names = BOT_NAMES.filter((n) => !used.some((p) => p.name === n));
-  const pick = <T,>(list: readonly T[]): T | undefined => list[Math.floor(random() * list.length)];
+  const pick = <T>(list: readonly T[]): T | undefined => list[Math.floor(random() * list.length)];
   const name = pick(names) ?? `Bot ${used.length + 1}`;
   const index = Math.max(0, BOT_NAMES.indexOf(name));
   const freePawns = PAWNS.filter((p) => !p.unlockedBy && !used.some((u) => u.pawnId === p.id));

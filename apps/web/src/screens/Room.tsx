@@ -21,7 +21,19 @@ interface RoomProps {
   onEditProfile: () => void;
 }
 
-function NavButton({ icon, label, onClick, active, badge }: { icon: string; label: string; onClick: () => void; active?: boolean; badge?: number }) {
+function NavButton({
+  icon,
+  label,
+  onClick,
+  active,
+  badge,
+}: {
+  icon: string;
+  label: string;
+  onClick: () => void;
+  active?: boolean;
+  badge?: number;
+}) {
   return (
     <button
       type="button"
@@ -97,9 +109,7 @@ export function Room({ session, host, transport, onLeave, onEditProfile }: RoomP
   }
 
   const leave = () => {
-    const message = host
-      ? 'Encerrar a sala? A partida acaba para todos.'
-      : 'Sair da sala? Você pode voltar depois com o mesmo código.';
+    const message = host ? 'Encerrar a sala? A partida acaba para todos.' : 'Sair da sala? Você pode voltar depois com o mesmo código.';
     confirmThen({ title: message, confirmLabel: host ? 'Encerrar' : 'Sair', tone: 'danger' }, onLeave);
   };
 

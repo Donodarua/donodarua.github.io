@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  BOT_LEVELS,
-  botValueOf,
-  decideBotAction,
-  pendingVoters,
-  tradeKey,
-  waitingFor,
-  type BotLevel,
-} from './bot';
+import { BOT_LEVELS, botValueOf, decideBotAction, pendingVoters, tradeKey, waitingFor, type BotLevel } from './bot';
 import { createConfig } from './config';
 import { applyAction } from './engine';
 import { getPhase } from './helpers';
@@ -21,12 +13,10 @@ const VIELA = 3; // marrom, 600
 const VARAL = 6; // azul-claro, 1.000
 const FOFOCA = 8; // azul-claro, 1.000
 const TROPECO = 9; // azul-claro, 1.200
-const METRO_NORTE = 5;
 const DIAMANTE = 37; // azul-escuro, 3.500
 const MAGNATAS = 39; // azul-escuro, 4.000
 
-const decide = (state: GameState, id: string, level: BotLevel = 'medium', extra = {}) =>
-  decideBotAction(state, id, { level, ...extra });
+const decide = (state: GameState, id: string, level: BotLevel = 'medium', extra = {}) => decideBotAction(state, id, { level, ...extra });
 
 /** Ana lands on Rua do Varal (unowned, 1.000). */
 function landOnVaral(state = newGame()): GameState {
@@ -222,7 +212,7 @@ describe('auctions', () => {
     let state = auctionOf(VARAL, 300);
     expect(decide(state, 'beto')).toEqual({ type: 'bid', amount: 300 });
     state = act(state, 'beto', { type: 'bid', amount: 300 }).state;
-    expect(decide(state, 'caio')).toEqual({ type: 'bid', amount: 350 }) // steps of 5% of the price;
+    expect(decide(state, 'caio')).toEqual({ type: 'bid', amount: 350 }); // steps of 5% of the price;
   });
 
   it('drops out above what the property is worth to it', () => {
@@ -464,11 +454,23 @@ describe('bots as creditors in a debt deal', () => {
   });
 
   it('refuses to forgive much more than the property is worth', () => {
-    expect(decide(owing((debt) => debt), 'beto', 'medium')).toEqual({ type: 'rejectTrade' });
+    expect(
+      decide(
+        owing((debt) => debt),
+        'beto',
+        'medium',
+      ),
+    ).toEqual({ type: 'rejectTrade' });
   });
 
   it('easy bots always refuse', () => {
-    expect(decide(owing(() => 200), 'beto', 'easy')).toEqual({ type: 'rejectTrade' });
+    expect(
+      decide(
+        owing(() => 200),
+        'beto',
+        'easy',
+      ),
+    ).toEqual({ type: 'rejectTrade' });
   });
 });
 

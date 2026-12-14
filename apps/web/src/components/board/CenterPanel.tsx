@@ -32,7 +32,15 @@ interface CenterPanelProps {
   paused: boolean;
 }
 
-function Big({ children, onClick, tone = 'default' }: { children: ReactNode; onClick: () => void; tone?: 'primary' | 'default' | 'danger' }) {
+function Big({
+  children,
+  onClick,
+  tone = 'default',
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  tone?: 'primary' | 'default' | 'danger';
+}) {
   const style =
     tone === 'primary' ? 'bg-amber-400 text-stone-900' : tone === 'danger' ? 'bg-red-800 text-red-50' : 'bg-stone-600 text-stone-50';
   return (
@@ -71,9 +79,23 @@ export function CenterPanel({ state, myId, looks, anim, act, openSheet, paused }
       status = debtor === myId ? `Você precisa pagar ${money(owed)}` : `${name(debtor)} precisa pagar ${money(owed)}`;
       if (debtor === myId && ready) {
         const canRaise = liquidationValue(state, myId);
-        if ((me?.cash ?? 0) >= owed) buttons.push(<Big key="pay" tone="primary" onClick={() => act({ type: 'payDebt' })}>Pagar {money(owed)}</Big>);
-        else buttons.push(<Big key="props" tone="primary" onClick={() => openSheet('properties')}>Vender ou hipotecar</Big>);
-        buttons.push(<Big key="deal" onClick={() => openSheet('trade')}>🤝 Negociar ou leiloar</Big>);
+        if ((me?.cash ?? 0) >= owed)
+          buttons.push(
+            <Big key="pay" tone="primary" onClick={() => act({ type: 'payDebt' })}>
+              Pagar {money(owed)}
+            </Big>,
+          );
+        else
+          buttons.push(
+            <Big key="props" tone="primary" onClick={() => openSheet('properties')}>
+              Vender ou hipotecar
+            </Big>,
+          );
+        buttons.push(
+          <Big key="deal" onClick={() => openSheet('trade')}>
+            🤝 Negociar ou leiloar
+          </Big>,
+        );
         buttons.push(
           <Big
             key="bk"
@@ -105,7 +127,11 @@ export function CenterPanel({ state, myId, looks, anim, act, openSheet, paused }
         status = auction.closed
           ? `🔨 ${name(auction.seller)} decide: ${money(auction.highBid)} de ${name(auction.highBidder)}`
           : `🔨 Leilão: ${spaceName(state, auction.space)} · ${auction.highBidder ? `${money(auction.highBid)} (${name(auction.highBidder)})` : 'sem lances'}`;
-        buttons.push(<Big key="auction" tone="primary" onClick={() => openSheet('auction')}>Ver leilão</Big>);
+        buttons.push(
+          <Big key="auction" tone="primary" onClick={() => openSheet('auction')}>
+            Ver leilão
+          </Big>,
+        );
       }
       break;
     }
@@ -117,7 +143,11 @@ export function CenterPanel({ state, myId, looks, anim, act, openSheet, paused }
             ? `🤝 ${name(trade.from)} quer abater ${money(trade.debtRelief)} da dívida com ${name(trade.to)}`
             : `🤝 ${name(trade.from)} fez uma proposta a ${name(trade.to)}`;
         if (trade.to === myId || trade.from === myId) {
-          buttons.push(<Big key="trade" tone="primary" onClick={() => openSheet('trade')}>Ver proposta</Big>);
+          buttons.push(
+            <Big key="trade" tone="primary" onClick={() => openSheet('trade')}>
+              Ver proposta
+            </Big>,
+          );
         }
       }
       break;
@@ -125,7 +155,11 @@ export function CenterPanel({ state, myId, looks, anim, act, openSheet, paused }
     case 'cardChoice': {
       const pending = state.pendingCard;
       const card = pending ? [...state.ruleset.decks.luck, ...state.ruleset.decks.setback].find((c) => c.id === pending.cardId) : undefined;
-      status = !ready ? '...' : myTurn ? (card?.text ?? 'Escolha uma opção da carta.') : `${name(current?.id ?? null)} está escolhendo uma opção da carta`;
+      status = !ready
+        ? '...'
+        : myTurn
+          ? (card?.text ?? 'Escolha uma opção da carta.')
+          : `${name(current?.id ?? null)} está escolhendo uma opção da carta`;
       if (myTurn && ready && card?.effect.type === 'choice') {
         card.effect.options.forEach((option, i) =>
           buttons.push(
@@ -144,8 +178,12 @@ export function CenterPanel({ state, myId, looks, anim, act, openSheet, paused }
       status = ready ? `${myTurn ? 'Você caiu' : `${name(current?.id ?? null)} caiu`} em ${spaceName(state, index)}` : '...';
       if (myTurn && ready) {
         buttons.push(
-          <Big key="buy" tone="primary" onClick={() => act({ type: 'buy' })}>Comprar {money(price)}</Big>,
-          <Big key="decline" onClick={() => act({ type: 'declineBuy' })}>Pagar aluguel {money(baseRent(price) * penaltyMultiplier(state))}</Big>,
+          <Big key="buy" tone="primary" onClick={() => act({ type: 'buy' })}>
+            Comprar {money(price)}
+          </Big>,
+          <Big key="decline" onClick={() => act({ type: 'declineBuy' })}>
+            Pagar aluguel {money(baseRent(price) * penaltyMultiplier(state))}
+          </Big>,
         );
       }
       break;
@@ -159,16 +197,33 @@ export function CenterPanel({ state, myId, looks, anim, act, openSheet, paused }
       }
       if (myTurn && ready) {
         if (me?.inJail && !state.turn.hasRolled) {
-          buttons.push(<Big key="roll" tone="primary" onClick={() => act({ type: 'roll' })}>🎲 Tentar dados iguais</Big>);
-          if (me.jailFreeCards.length > 0) buttons.push(<Big key="card" onClick={() => act({ type: 'useJailCard' })}>Usar carta</Big>);
+          buttons.push(
+            <Big key="roll" tone="primary" onClick={() => act({ type: 'roll' })}>
+              🎲 Tentar dados iguais
+            </Big>,
+          );
+          if (me.jailFreeCards.length > 0)
+            buttons.push(
+              <Big key="card" onClick={() => act({ type: 'useJailCard' })}>
+                Usar carta
+              </Big>,
+            );
           if (me.jailAttempts >= JAIL_TURNS_BEFORE_FINE) {
-            buttons.push(<Big key="fine" onClick={() => act({ type: 'payJailFine' })}>Fiança {money(state.config.jailFine * penaltyMultiplier(state))}</Big>);
+            buttons.push(
+              <Big key="fine" onClick={() => act({ type: 'payJailFine' })}>
+                Fiança {money(state.config.jailFine * penaltyMultiplier(state))}
+              </Big>,
+            );
           } else {
             const left = JAIL_TURNS_BEFORE_FINE - me.jailAttempts;
             notes.push(`Fiança liberada daqui a ${left} ${left === 1 ? 'rodada' : 'rodadas'}.`);
           }
         } else {
-          buttons.push(<Big key="roll" tone="primary" onClick={() => act({ type: 'roll' })}>🎲 Rolar dados</Big>);
+          buttons.push(
+            <Big key="roll" tone="primary" onClick={() => act({ type: 'roll' })}>
+              🎲 Rolar dados
+            </Big>,
+          );
         }
       }
       break;
@@ -289,9 +344,7 @@ function CardReveal({
       <span className="text-[7cqw]">{luck ? '❓' : '⚡'}</span>
       <span className="text-[4.6cqw] font-bold">{luck ? 'Sorte' : 'Revés'}</span>
       <span className="text-[3.6cqw] leading-snug">{text}</span>
-      <span className="text-[2.6cqw] opacity-70">
-        {look ? `${look.pawn} ${look.name}` : ''} · toque para fechar
-      </span>
+      <span className="text-[2.6cqw] opacity-70">{look ? `${look.pawn} ${look.name}` : ''} · toque para fechar</span>
     </button>
   );
 }

@@ -137,7 +137,12 @@ export function Replay({ recording, onClose }: ReplayProps) {
             <button type="button" onClick={() => goTo(0)} className="min-h-11 min-w-11 rounded-xl bg-stone-700" aria-label="Início">
               ⏮
             </button>
-            <button type="button" onClick={() => goTo(index - 1)} className="min-h-11 min-w-11 rounded-xl bg-stone-700" aria-label="Voltar um passo">
+            <button
+              type="button"
+              onClick={() => goTo(index - 1)}
+              className="min-h-11 min-w-11 rounded-xl bg-stone-700"
+              aria-label="Voltar um passo"
+            >
               ◀
             </button>
             <button
@@ -148,7 +153,12 @@ export function Replay({ recording, onClose }: ReplayProps) {
             >
               {playing ? '⏸' : '▶'}
             </button>
-            <button type="button" onClick={() => goTo(index + 1)} className="min-h-11 min-w-11 rounded-xl bg-stone-700" aria-label="Avançar um passo">
+            <button
+              type="button"
+              onClick={() => goTo(index + 1)}
+              className="min-h-11 min-w-11 rounded-xl bg-stone-700"
+              aria-label="Avançar um passo"
+            >
               ▶|
             </button>
             <button type="button" onClick={() => goTo(last)} className="min-h-11 min-w-11 rounded-xl bg-stone-700" aria-label="Fim">
@@ -157,7 +167,9 @@ export function Replay({ recording, onClose }: ReplayProps) {
           </div>
         </div>
         <ol className="flex flex-col gap-1 text-sm">
-          {stepEvents.length === 0 && <li className="text-stone-400">{index === 0 ? 'Começo da partida.' : 'Nada aconteceu neste passo.'}</li>}
+          {stepEvents.length === 0 && (
+            <li className="text-stone-400">{index === 0 ? 'Começo da partida.' : 'Nada aconteceu neste passo.'}</li>
+          )}
           {stepEvents.map((event, i) => (
             <li key={i} className={`rounded-lg bg-stone-900/60 px-3 py-1.5 ${eventRowClass(state, event)}`}>
               <EventText state={state} event={event} />

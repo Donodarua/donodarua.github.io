@@ -40,7 +40,19 @@ const BACK = skyline(7, 11, 18, 38);
 const FRONT = skyline(42, 8, 10, 26);
 
 const STARS = [
-  [8, 8], [18, 20], [27, 6], [36, 15], [47, 4], [55, 18], [63, 9], [71, 24], [12, 32], [42, 28], [88, 30], [93, 12], [79, 5],
+  [8, 8],
+  [18, 20],
+  [27, 6],
+  [36, 15],
+  [47, 4],
+  [55, 18],
+  [63, 9],
+  [71, 24],
+  [12, 32],
+  [42, 28],
+  [88, 30],
+  [93, 12],
+  [79, 5],
 ] as const;
 
 export const CityScene = memo(function CityScene() {
@@ -96,10 +108,7 @@ export const CityScene = memo(function CityScene() {
         <div className="absolute inset-x-0 top-1/2 border-t-[0.35cqw] border-dashed border-amber-200/40" />
       </div>
       <span className="animate-drive absolute bottom-[3.5%] left-0 text-[4.5cqw] leading-none">🚕</span>
-      <span
-        className="animate-drive-back absolute bottom-[0.5%] left-0 text-[5cqw] leading-none"
-        style={{ animationDelay: '-5s' }}
-      >
+      <span className="animate-drive-back absolute bottom-[0.5%] left-0 text-[5cqw] leading-none" style={{ animationDelay: '-5s' }}>
         🚌
       </span>
     </div>
