@@ -2,6 +2,8 @@
 // The pieces live in their own files: presence (stand-in and idle bots), bots, chat, state sync.
 import {
   applyAction,
+  publicState,
+  reseed,
   createConfig,
   createGame,
   DEFAULT_CONFIG,
@@ -66,6 +68,8 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
   private readonly transport: Transport;
   private readonly store: KeyValueStore;
   private readonly random: () => number;
+  /** Fresh dice seeds: crypto-grade in the browser, from `random` in tests. */
+  private readonly entropy: () => number;
   private readonly now: () => number;
   private players: HostPlayer[] = [];
   private config: GameConfig = DEFAULT_CONFIG;
@@ -101,6 +105,8 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
     this.transport = options.transport;
     this.store = options.store;
     this.random = options.random ?? Math.random;
+    const random = options.random;
+    this.entropy = random ? () => Math.floor(random() * 2 ** 32) | 0 : cryptoSeed;
     this.now = options.now ?? Date.now;
     this.myAchievements = options.achievements ?? [];
     this.chat = new ChatRoom(this.now);
@@ -289,7 +295,7 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
     }
     this.game = createGame({
       players: this.players.map((p) => ({ id: p.id, name: p.profile.name, isBot: p.bot !== null })),
-      seed: Math.floor(this.random() * 2 ** 31),
+      seed: this.entropy(),
       id: randomId(),
       config: this.config,
     });
@@ -383,7 +389,7 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
         return;
       case 'resync':
         // The guest missed a patch: send the whole state again.
-        if (this.game) this.send(connection, { t: 'state', state: this.game, events: [], v: this.version });
+        if (this.game) this.send(connection, { t: 'state', state: publicState(this.game), events: [], v: this.version });
         return;
     }
   }
@@ -427,7 +433,7 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
 
     this.send(connection, { t: 'welcome', playerId: player.id, token: player.token });
     this.send(connection, { t: 'chatHistory', messages: this.chat.messages });
-    if (this.game) this.send(connection, { t: 'state', state: this.game, events: [], v: this.version });
+    if (this.game) this.send(connection, { t: 'state', state: publicState(this.game), events: [], v: this.version });
     this.refresh();
     this.bots.schedule();
     this.presence.armIdle();
@@ -469,16 +475,18 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
   private runAction(playerId: string, body: ActionBody): string | null {
     if (!this.game) return 'A partida ainda não começou.';
     const action = { ...body, playerId } as Action;
+    // A fresh dice seed before every action: the dice can't be guessed from the ones already seen.
+    const seed = this.entropy();
     let result;
     try {
-      result = applyAction(this.game, action);
+      result = applyAction(reseed(this.game, seed), action);
     } catch {
       return 'Ação inválida.';
     }
     if (!result.ok) return result.error.message;
     const before = this.game;
     this.game = result.state;
-    this.recording?.actions.push(action);
+    this.recording?.actions.push({ ...action, reseed: seed });
     this.sendState(result.state, before, result.events);
     this.update({ game: result.state, ...appendLog(this.getView(), result.events) });
     this.persist();
@@ -498,8 +506,10 @@ export class HostSession extends ViewStore<SessionView> implements Session, Host
   private sendState(state: GameState, before: GameState | null, events: GameEvent[]): void {
     this.version += 1;
     const v = this.version;
-    const full: HostMessage = { t: 'state', state, events, v };
-    const patch: HostMessage | null = before ? { t: 'patch', ops: diff(before, state), events, v } : null;
+    // Guests never see the dice generator nor the order of the decks.
+    const shown = publicState(state);
+    const full: HostMessage = { t: 'state', state: shown, events, v };
+    const patch: HostMessage | null = before ? { t: 'patch', ops: diff(publicState(before), shown), events, v } : null;
     for (const player of this.players) {
       if (!player.connection) continue;
       player.connection.send(patch && player.patches ? patch : full);
@@ -609,4 +619,9 @@ function openErrorMessage(error: unknown, resuming: boolean): string {
     return 'Esta sala já está aberta em outra aba ou aparelho.';
   }
   return 'Sem conexão com o servidor de salas. Verifique a internet e tente de novo.';
+}
+
+/** A 32-bit seed from the browser's cryptographic generator. */
+function cryptoSeed(): number {
+  return crypto.getRandomValues(new Int32Array(1))[0] ?? 0;
 }

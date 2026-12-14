@@ -66,6 +66,7 @@ export {
   type BotOptions,
 } from './bot';
 export { replayGame, ReplayError, type ReplayStep } from './replay';
+export { publicState, reseed, type RecordedAction } from './secrets';
 export {
   assetsValue,
   emptyChronicle,

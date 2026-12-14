@@ -410,5 +410,18 @@ Tudo na branch `feat/melhorias` (ainda não enviada ao GitHub nem juntada à `ma
 - O workflow `ci.yml` ainda não rodou no GitHub.
 
 ### Próximo passo
-- Item 1 da análise, que ficou de fora a pedido: o estado enviado aos convidados inclui `rngState` e a ordem dos baralhos (um convidado poderia prever dados e cartas); salvar a sala no IndexedDB em vez do localStorage; exportar a partida para continuar em outro aparelho.
+- Do item 1 da análise ainda faltam: salvar a sala no IndexedDB em vez do localStorage e exportar a partida para continuar em outro aparelho.
 - Enviar a branch e abrir o PR para a `main`.
+
+## Sessão 13 (cont.) — 2026-12-14 — Convidados não conseguem mais prever dados e cartas
+
+### O que foi feito
+- `game-core/src/secrets.ts`: `publicState` (sem `rngState`, baralhos em ordem alfabética) e `reseed`.
+- O anfitrião manda aos convidados só o estado público (estado inteiro, diferenças e `resync`).
+- Antes de cada ação, o anfitrião troca a semente dos dados por uma nova, do gerador criptográfico do navegador (`crypto.getRandomValues`). A semente inicial da partida também vem dele. Assim, nem quem anotar todos os dados consegue descobrir o gerador.
+- A gravação guarda a semente de cada ação (`reseed`), e `replayGame` a usa: a gravação continua reproduzindo a partida exata. Gravações antigas, sem `reseed`, continuam funcionando.
+- Testes: estado público, ação com semente nova no replay, e nenhuma mensagem ao convidado com o gerador ou a ordem real dos baralhos.
+
+### Decisões
+- O anfitrião continua vendo tudo (o motor roda no navegador dele). O arquivo de gravação tem o estado completo, então só o anfitrião o baixa.
+- Nos testes, a semente nova vem do `random` injetado, para os testes continuarem reproduzíveis.

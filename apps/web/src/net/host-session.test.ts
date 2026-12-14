@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { decideBotAction, replayGame } from '@dono-da-rua/game-core';
+import { decideBotAction, publicState, replayGame } from '@dono-da-rua/game-core';
 import { DEFAULT_PROFILE } from '../profile/catalog';
 import type { Profile } from '../profile/types';
 import { GuestSession } from './guest-session';
@@ -94,7 +94,7 @@ describe('HostSession', () => {
     const stranger = await join(network, host.getView().code, 'Caio');
     expect(stranger.getView().status).toBe('rejected');
     const back = await join(network, host.getView().code, 'Beto', store);
-    expect(back.getView().game).toEqual(host.getView().game);
+    expect(back.getView().game).toEqual(publicState(host.getView().game!));
   });
 
   it('needs at least 2 players to start', async () => {
@@ -112,7 +112,7 @@ describe('HostSession', () => {
     host.act({ type: 'roll' });
     await flush();
     expect(host.getView().error).toBeNull();
-    expect(guest.getView().game).toEqual(host.getView().game);
+    expect(guest.getView().game).toEqual(publicState(host.getView().game!));
     expect(guest.getView().log.some((e) => e.type === 'diceRolled')).toBe(true);
   });
 
@@ -309,6 +309,31 @@ describe('GuestSession', () => {
 });
 
 describe('HostSession state sync and recording', () => {
+  it('guests never get the dice generator nor the order of the decks', async () => {
+    const network = new MemoryNetwork();
+    const host = await openHost(network);
+    const guest = await join(network, host.getView().code, 'Beto');
+    const hostConnection = network.peers.get(host.getView().myPeerId!)!.connections[0]!;
+    const sent: string[] = [];
+    const original = hostConnection.send.bind(hostConnection);
+    hostConnection.send = (message: unknown) => {
+      sent.push(JSON.stringify(message));
+      original(message);
+    };
+    host.startGame();
+    host.act({ type: 'roll' });
+    await flush();
+    const game = host.getView().game!;
+    expect(game.rngState).not.toBe(0);
+    const order = JSON.stringify(game.decks.luck);
+    expect(order).not.toBe(JSON.stringify([...game.decks.luck].sort())); // the real deck is shuffled
+    for (const message of sent) {
+      expect(message).not.toContain(order);
+      expect(message).not.toContain(`"rngState":${game.rngState}`);
+    }
+    expect(guest.getView().game?.rngState).toBe(0);
+  });
+
   it('sends patches after the first state, and the guest ends with the same game', async () => {
     const network = new MemoryNetwork();
     const host = await openHost(network);
@@ -325,7 +350,7 @@ describe('HostSession state sync and recording', () => {
     await flush();
     expect(sent).toContain('state');
     expect(sent).toContain('patch');
-    expect(guest.getView().game).toEqual(host.getView().game);
+    expect(guest.getView().game).toEqual(publicState(host.getView().game!));
   });
 
   it('a guest that misses a patch asks for the whole state again', async () => {
@@ -353,7 +378,7 @@ describe('HostSession state sync and recording', () => {
     await flush();
     await flush();
     expect(dropped).toBe(true);
-    expect(guest.getView().game).toEqual(host.getView().game);
+    expect(guest.getView().game).toEqual(publicState(host.getView().game!));
   });
 
   it('records the game so it can be replayed to the same state', async () => {

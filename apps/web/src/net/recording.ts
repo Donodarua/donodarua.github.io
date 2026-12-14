@@ -1,6 +1,6 @@
 // A recording of a game: the starting state and every action, enough to watch it again step by
 // step (replayGame in game-core) or to reproduce a bug exactly.
-import type { Action, GameState } from '@dono-da-rua/game-core';
+import type { GameState, RecordedAction } from '@dono-da-rua/game-core';
 import { DEFAULT_PROFILE } from '../profile/catalog';
 import type { Profile } from '../profile/types';
 
@@ -19,7 +19,7 @@ export interface GameRecording {
   savedAt: number;
   players: RecordedPlayer[];
   initial: GameState;
-  actions: Action[];
+  actions: RecordedAction[];
 }
 
 /** Profile without a photo (photos are big; the replay shows the preset avatar instead). */
