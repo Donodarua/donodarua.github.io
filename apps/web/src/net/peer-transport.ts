@@ -1,7 +1,8 @@
-// Real network: PeerJS with its free broker. Its default ICE config already includes
-// Google's public STUN and PeerJS's free public TURN servers.
+// Real network: PeerJS with its free broker, and our own ICE servers (net/ice.ts): PeerJS's
+// default TURN relays no longer exist.
 import type { DataConnection, Peer, PeerError } from 'peerjs';
 import { ChunkAssembler, splitMessage } from './chunking';
+import { iceServers } from './ice';
 import { TransportError, type Connection, type Transport } from './transport';
 
 const CONNECT_TIMEOUT_MS = 10_000;
@@ -59,7 +60,8 @@ export class PeerTransport implements Transport {
     // PeerJS is loaded only when a room opens, so the home screen loads faster.
     const { Peer: PeerClass } = await import('peerjs');
     return new Promise((resolve, reject) => {
-      const options = { debug: 1 as const };
+      // The same config is used by the voice calls, which go through this Peer too.
+      const options = { debug: 1 as const, config: { iceServers: iceServers(import.meta.env) } };
       const peer = id ? new PeerClass(id, options) : new PeerClass(options);
       this.peer = peer;
       let opened = false;

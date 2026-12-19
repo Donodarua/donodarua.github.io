@@ -8,10 +8,14 @@ import { usePref } from '../game/prefs';
 import { hasMusic, isMuted, musicOn, setMuted, subscribeMuted, unlockAudio } from '../game/sound';
 import { useSession } from '../hooks/useSession';
 import type { HostSession } from '../net/host-session';
+import { hasRelay } from '../net/ice';
 import type { PeerTransport } from '../net/peer-transport';
 import type { Session } from '../net/session';
 import { Game } from './Game';
 import { Lobby } from './Lobby';
+
+/** This build has a TURN relay for networks that block direct connections (net/ice.ts). */
+const RELAY = hasRelay(import.meta.env);
 
 interface RoomProps {
   session: Session;
@@ -189,6 +193,7 @@ export function Room({ session, host, transport, onLeave, onEditProfile }: RoomP
           {slow && (
             <p className="mt-2 text-sm text-stone-400">
               Está demorando. Confira o código da sala e peça ao anfitrião para deixar a aba do jogo aberta e visível.
+              {!RELAY && ' Se você estiver nos dados móveis (4G/5G), tente pelo Wi-Fi: algumas redes bloqueiam a conexão direta.'}
             </p>
           )}
         </div>
