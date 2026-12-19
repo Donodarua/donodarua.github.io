@@ -472,3 +472,9 @@ Tudo na branch `feat/melhorias` (ainda não enviada ao GitHub nem juntada à `ma
 
 ### Pendente (precisa do usuário)
 - Criar uma conta gratuita de TURN sem cartão (recomendado: Open Relay da Metered, 20 GB/mês) e passar URLs, usuário e senha para gravar como secrets do repositório. Depois, publicar de novo (`workflow_dispatch` do Deploy).
+
+### Sessão 14 (cont.): TURN configurado
+- Conta gratuita na Metered (plano Free Trial · Global, 500 MB/mês, sem cartão). Credencial "dono-da-rua" criada no painel deles.
+- Secrets `TURN_URLS`, `TURN_USERNAME` e `TURN_CREDENTIAL` gravados no repositório e o Deploy rodou de novo. Conferido: o bundle publicado contém `global.relay.metered.ca` e o servidor devolveu candidatos `relay` com essas credenciais.
+- Se a cota de 500 MB acabar, o jogo volta a depender só da conexão direta até o mês virar. Alternativa: plano Free · 20 GB (só trocar as credenciais nos secrets).
+- Para trocar a senha: criar nova credencial no painel da Metered, atualizar os 3 secrets e rodar `gh workflow run deploy.yml`.
