@@ -1,6 +1,6 @@
 // Details of one board space: price, rent table, buildings, owner.
 import { baseRent, mortgageValue, rentFor, type GameState } from '@dono-da-rua/game-core';
-import { groupColor, GROUP_LABELS, spaceIcon } from '../../game/board-style';
+import { groupColor, GROUP_LABELS, propertyIcon, spaceIcon } from '../../game/board-style';
 import type { PlayerLook } from '../../game/players';
 import { money } from '../../game/text';
 import { BottomSheet } from '../BottomSheet';
@@ -33,7 +33,7 @@ export function SpaceSheet({ state, index, looks, onClose }: SpaceSheetProps) {
       {space.kind === 'property' && (
         <span className="inline-block h-4 w-4 rounded" style={{ background: groupColor(space.group) }} aria-hidden />
       )}
-      {spaceIcon(space)} {space.name}
+      {spaceIcon(space) ?? propertyIcon(space)} {space.name}
     </span>
   );
 

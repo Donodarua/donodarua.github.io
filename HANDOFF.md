@@ -444,3 +444,15 @@ Tudo na branch `feat/melhorias` (ainda não enviada ao GitHub nem juntada à `ma
 
 ### Próximo passo
 - Possíveis próximos passos visuais: casas com ícone/ilustração por grupo, construções desenhadas no tabuleiro (casinhas em vez de "2🏠"), confete na vitória e vibração curta ao rolar os dados no celular.
+
+## Sessão 14 (cont.) — 2026-12-19 — Casinhas, ícones das ruas, confete e vibração
+
+### O que foi feito
+- **Construções desenhadas** (`Board.tsx`, `Buildings`): casinhas verdes em SVG (1 a 4) e um hotel vermelho com janelas (nível 5) na faixa de cor, no lugar do texto "2🏠". Nas laterais elas ficam empilhadas.
+- **Ícone de cada rua** (`game/board-style.ts`, `propertyIcon`, testado): um desenho por rua (☕ Café, 🎬 Cinema, 💎 Diamante...) como marca-d'água atrás do nome, e no título da ficha da casa. A chave é a última palavra do nome curto.
+- **Confete na vitória** (`components/game/Confetti.tsx`): 90 peças em CSS puro, caem uma vez só; o troféu flutua e brilha. Desligado com "reduzir movimento".
+- **Vibração nos dados** (`hooks/useDiceHaptics.ts`): chacoalhar curto ao lançar e um toque quando param, só no lançamento do próprio jogador e nunca com o som desligado. Não funciona no iPhone (o Safari não tem `navigator.vibrate`).
+- Verificado no navegador (aba `guest.localhost`, para não mexer na sala do usuário): casinhas e hotel forçados temporariamente em todas as casas, e o confete congelado no meio da queda. 208 + 116 testes, lint, build e E2E passam.
+
+### Não verificado
+- A vibração (precisa de um celular Android de verdade) e o confete numa partida que termine de fato.

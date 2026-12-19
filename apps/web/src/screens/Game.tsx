@@ -21,6 +21,7 @@ import { EventText, eventRowClass } from '../components/game/EventText';
 import { useAnimatedGame } from '../hooks/useAnimatedGame';
 import { useLiveReactions } from '../hooks/useLiveReactions';
 import { useTurnAlert } from '../hooks/useTurnAlert';
+import { useDiceHaptics } from '../hooks/useDiceHaptics';
 import { useAwaySummary } from '../hooks/useAwaySummary';
 import { AwaySummaryCard } from '../components/game/AwaySummaryCard';
 import { TipBanner } from '../components/game/TipBanner';
@@ -54,6 +55,7 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
   const [owner, setOwner] = useState<string | null>(null);
 
   useTurnAlert(state, myId, anim.animating);
+  useDiceHaptics(anim.dice, myId);
   const [away, closeAway] = useAwaySummary(view);
   const buyAlone = usePref(autoBuy);
   const limit = usePref(auctionLimit);

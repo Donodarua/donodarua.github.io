@@ -2,7 +2,7 @@
 // middle. On a portrait phone the board stretches vertically to use the free height.
 import type { GameState, PropertyState, Space } from '@dono-da-rua/game-core';
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { cellOf, compactMoney, groupColor, shortName, spaceIcon, type Cell } from '../../game/board-style';
+import { cellOf, compactMoney, groupColor, propertyIcon, shortName, spaceIcon, type Cell } from '../../game/board-style';
 import type { PlayerLook } from '../../game/players';
 import { usePinchZoom } from '../../hooks/usePinchZoom';
 import { CityScene } from './CityScene';
@@ -183,6 +183,7 @@ interface SpaceCellProps {
 function SpaceCell({ space, cell, prop, owner, highlight, onTap }: SpaceCellProps) {
   const inner = INNER[cell.side];
   const icon = spaceIcon(space);
+  const street = propertyIcon(space);
   const price = 'price' in space ? compactMoney(space.price) : space.kind === 'tax' ? compactMoney(space.amount) : null;
   const horizontal = inner === 'left' || inner === 'right';
   const corner = cell.side === 'corner';
@@ -206,18 +207,25 @@ function SpaceCell({ space, cell, prop, owner, highlight, onTap }: SpaceCellProp
     >
       {space.kind === 'property' && (
         <span
-          className="flex shrink-0 items-center justify-center text-[2.2cqw] leading-none font-bold text-white"
+          className={`flex shrink-0 items-center justify-center gap-[0.15cqw] ${horizontal ? 'flex-col' : ''}`}
           style={{
             background: `${GLOSS}, ${groupColor(space.group)}`,
             [horizontal ? 'width' : 'height']: '24%',
-            textShadow: '0 0 2px rgba(0,0,0,.8)',
           }}
         >
-          {prop && prop.level > 0 && (prop.level === 5 ? '🏨' : `${prop.level}🏠`)}
+          {prop && prop.level > 0 && <Buildings level={prop.level} />}
+        </span>
+      )}
+      {street && (
+        <span
+          className="pointer-events-none absolute inset-0 flex items-center justify-center text-[6.5cqw] leading-none opacity-[0.3]"
+          aria-hidden
+        >
+          {street}
         </span>
       )}
       <span
-        className={`flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-[0.4cqw] p-[0.35cqw] text-center leading-[0.95] font-semibold uppercase ${
+        className={`relative flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-[0.4cqw] p-[0.35cqw] text-center leading-[0.95] font-semibold uppercase ${
           corner ? 'text-[2.4cqw] font-bold' : 'text-[1.95cqw]'
         }`}
       >
@@ -238,6 +246,34 @@ function SpaceCell({ space, cell, prop, owner, highlight, onTap }: SpaceCellProp
         />
       )}
     </button>
+  );
+}
+
+/** Little green houses (levels 1-4) or one red hotel (level 5) on a street's color band. */
+function Buildings({ level }: { level: number }) {
+  const label = level === 5 ? 'hotel' : `${level} ${level === 1 ? 'casa' : 'casas'}`;
+  if (level === 5) {
+    return (
+      <svg
+        viewBox="0 0 20 10"
+        className="h-[2.4cqw] w-[4.4cqw] drop-shadow-[0_0.15cqw_0.1cqw_rgba(0,0,0,.5)]"
+        role="img"
+        aria-label={label}
+      >
+        <path d="M1 9.5V3.5L10 0.8L19 3.5V9.5Z" fill="#dc2626" stroke="#fff" strokeWidth="0.9" strokeLinejoin="round" />
+        <path d="M4 5h2v2H4zM9 5h2v2H9zM14 5h2v2h-2z" fill="#fde68a" />
+      </svg>
+    );
+  }
+  return (
+    <span className="contents" role="img" aria-label={label}>
+      {Array.from({ length: level }, (_, i) => (
+        <svg key={i} viewBox="0 0 10 10" className="h-[1.9cqw] w-[1.9cqw] drop-shadow-[0_0.15cqw_0.1cqw_rgba(0,0,0,.5)]" aria-hidden>
+          <path d="M1 9.4V4.6L5 1L9 4.6V9.4Z" fill="#16a34a" stroke="#fff" strokeWidth="1" strokeLinejoin="round" />
+          <rect x="4" y="6" width="2" height="3.4" fill="#bbf7d0" />
+        </svg>
+      ))}
+    </span>
   );
 }
 

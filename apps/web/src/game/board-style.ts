@@ -123,6 +123,42 @@ export function spaceIcon(space: Space): string | null {
   }
 }
 
+/**
+ * Picture for each street of the classic board, drawn faintly behind its name. Keyed by the last
+ * word of the short name, so a renamed prefix ("Rua", "Largo") does not matter.
+ */
+const PROPERTY_ICONS: Record<string, string> = {
+  preto: '🐈‍⬛',
+  goteira: '☔',
+  varal: '👕',
+  fofoca: '🗣️',
+  tropeço: '🍌',
+  livre: '🍉',
+  pastel: '🥟',
+  camelô: '🛍️',
+  coreto: '🎺',
+  boêmios: '🍻',
+  chorinho: '🪕',
+  ipês: '🌸',
+  cinema: '🎬',
+  catedral: '⛪',
+  galerias: '🖼️',
+  café: '☕',
+  arquitetos: '📐',
+  'beira-mar': '🏖️',
+  palmeiras: '🌴',
+  mirante: '🔭',
+  diamante: '💎',
+  magnatas: '🛥️',
+};
+
+/** Faint picture behind a street's name, or null for other spaces and unknown streets. */
+export function propertyIcon(space: Space): string | null {
+  if (space.kind !== 'property') return null;
+  const last = shortName(space).split(' ').at(-1)?.toLowerCase() ?? '';
+  return PROPERTY_ICONS[last] ?? null;
+}
+
 /** Compact money for tiny cells: 1.500 -> "1,5k", 600 -> "600". */
 export function compactMoney(value: number): string {
   if (value < 1000) return String(value);
