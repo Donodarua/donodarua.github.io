@@ -38,11 +38,11 @@ function NavButton({
     <button
       type="button"
       onClick={onClick}
-      className={`relative flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center rounded-xl text-[11px] leading-tight ${
-        active ? 'bg-stone-700 text-amber-300' : 'text-stone-300'
+      className={`relative flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] leading-tight font-medium transition-colors ${
+        active ? 'bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/40' : 'text-stone-300'
       }`}
     >
-      <span className="text-lg leading-none">{icon}</span>
+      <span className={`text-xl leading-none transition-transform ${active ? '-translate-y-0.5 scale-110' : ''}`}>{icon}</span>
       {label}
       {badge !== undefined && badge > 0 && (
         <span className="absolute top-0 right-1 rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{badge}</span>
@@ -213,7 +213,7 @@ export function Room({ session, host, transport, onLeave, onEditProfile }: RoomP
         />
       )}
       <ChatPanel view={view} session={session} open={chatOpen} onClose={() => setChatOpen(false)} />
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-800 bg-stone-900/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-gradient-to-b from-stone-900/85 to-stone-950/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_-10px_rgba(0,0,0,.6)] backdrop-blur-lg">
         <div className={`mx-auto flex h-16 max-w-lg items-center gap-2 px-3 ${inGame ? 'justify-around' : 'justify-between'}`}>{nav}</div>
       </nav>
     </main>

@@ -3,6 +3,7 @@ import { netWorth, type GameState } from '@dono-da-rua/game-core';
 import type { PlayerLook } from '../../game/players';
 import { END_REASON, money } from '../../game/text';
 import { Avatar, PlayerName } from '../PlayerCard';
+import { Confetti } from './Confetti';
 import { Retrospective } from './Retrospective';
 
 interface GameOverProps {
@@ -23,9 +24,10 @@ export function GameOver({ state, looks, isHost, onBackToLobby, onLeave, onDownl
   const winners = state.winners.map((id) => looks.get(id)).filter((l): l is PlayerLook => !!l);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4">
-      <div className="animate-card-in flex max-h-[90dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-3xl border-2 border-amber-400 bg-stone-900 p-6 text-center shadow-2xl">
-        <p className="text-5xl">🏆</p>
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+      <Confetti />
+      <div className="animate-card-in flex max-h-[90dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-3xl border-2 border-amber-400 bg-stone-900 p-6 text-center shadow-[0_0_60px_-10px_rgba(251,191,36,.5)]">
+        <p className="animate-float-slow text-6xl drop-shadow-[0_0_18px_rgba(251,191,36,.6)]">🏆</p>
         <div className="flex flex-col items-center gap-2">
           {winners.map((w) => (
             <div key={w.id} className="flex flex-col items-center gap-1">

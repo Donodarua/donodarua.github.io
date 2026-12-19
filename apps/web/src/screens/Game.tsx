@@ -21,6 +21,7 @@ import { EventText, eventRowClass } from '../components/game/EventText';
 import { useAnimatedGame } from '../hooks/useAnimatedGame';
 import { useLiveReactions } from '../hooks/useLiveReactions';
 import { useTurnAlert } from '../hooks/useTurnAlert';
+import { useDiceHaptics } from '../hooks/useDiceHaptics';
 import { useAwaySummary } from '../hooks/useAwaySummary';
 import { AwaySummaryCard } from '../components/game/AwaySummaryCard';
 import { TipBanner } from '../components/game/TipBanner';
@@ -54,6 +55,7 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
   const [owner, setOwner] = useState<string | null>(null);
 
   useTurnAlert(state, myId, anim.animating);
+  useDiceHaptics(anim.dice, myId);
   const [away, closeAway] = useAwaySummary(view);
   const buyAlone = usePref(autoBuy);
   const limit = usePref(auctionLimit);
@@ -133,20 +135,26 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
 
   if (!state || !myId) return null;
 
+  const players = (vertical: boolean) => (
+    <PlayersBar
+      state={state}
+      myId={myId}
+      looks={looks}
+      pops={anim.pops}
+      reactions={reactions}
+      vertical={vertical}
+      onPick={(id) => {
+        setOwner(id);
+        setSheet('properties');
+      }}
+    />
+  );
+
   return (
     <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6">
-      <div className="mx-auto flex w-full flex-col gap-3 lg:max-w-[calc(100dvh-14rem)]">
-        <PlayersBar
-          state={state}
-          myId={myId}
-          looks={looks}
-          pops={anim.pops}
-          reactions={reactions}
-          onPick={(id) => {
-            setOwner(id);
-            setSheet('properties');
-          }}
-        />
+      <div className="mx-auto flex w-full flex-col gap-3 lg:max-w-[calc(100dvh-10rem)]">
+        {/* On a computer the players move to the side column, so the board can grow. */}
+        <div className="lg:hidden">{players(false)}</div>
         <OvertimeBanner state={state} />
         <CityEventBanner state={state} />
         <TipBanner state={state} myId={myId} hidden={anim.animating || anim.card !== null} />
@@ -196,8 +204,10 @@ export function Game({ view, session, host, sheet, setSheet, onLeave }: GameProp
       </div>
 
       <aside className="hidden flex-col gap-1 lg:flex">
+        <h2 className="text-sm font-bold tracking-wide text-stone-300 uppercase">Jogadores</h2>
+        <div className="-mt-3 mb-3">{players(true)}</div>
         <h2 className="text-sm font-bold tracking-wide text-stone-300 uppercase">Acontecimentos</h2>
-        <ol className="flex max-h-[calc(100dvh-12rem)] flex-col gap-1 overflow-y-auto text-sm text-stone-300">
+        <ol className="flex max-h-[calc(100dvh-24rem)] min-h-40 flex-col gap-1 overflow-y-auto text-sm text-stone-300">
           {view.log
             .slice(-40)
             .reverse()

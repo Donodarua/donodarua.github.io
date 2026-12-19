@@ -47,7 +47,7 @@ function Big({
     <button
       type="button"
       onClick={onClick}
-      className={`min-h-[11cqw] rounded-[2cqw] px-[4cqw] text-[3.8cqw] font-bold shadow active:scale-95 ${style}`}
+      className={`min-h-[11cqw] rounded-[2cqw] px-[4cqw] text-[3.8cqw] font-bold active:scale-95 ${style}`}
     >
       {children}
     </button>
@@ -237,9 +237,13 @@ export function CenterPanel({ state, myId, looks, anim, act, openSheet, paused }
     <div
       data-no-zoom
       data-bank-anchor
-      className="flex max-w-[66cqw] min-w-[52cqw] flex-col items-center gap-[2cqw] rounded-[3cqw] bg-[#120e20]/80 px-[4cqw] py-[3cqw] text-center shadow-xl ring-1 ring-white/10"
+      className="flex max-w-[66cqw] min-w-[52cqw] flex-col items-center gap-[2cqw] rounded-[3cqw] px-[4cqw] py-[3cqw] text-center ring-1 ring-white/15 backdrop-blur-md"
+      style={{
+        background: 'linear-gradient(180deg, rgba(42,34,72,.82) 0%, rgba(17,13,31,.88) 100%)',
+        boxShadow: '0 2cqw 5cqw -1cqw rgba(0,0,0,.7), inset 0 0.3cqw 0 rgba(255,255,255,.08)',
+      }}
     >
-      <span className="font-['Bungee'] text-[3.2cqw] tracking-wide text-amber-300 drop-shadow">Dono da Rua</span>
+      <span className="title-3d text-[3.4cqw] tracking-wide">Dono da Rua</span>
       <span className="text-[2.8cqw] text-stone-300">
         Rodada {state.round}
         {state.overtime.status === 'active' && <span className="font-bold text-red-400"> · ⏱️ Hora Extra</span>}
@@ -337,9 +341,15 @@ function CardReveal({
       data-no-zoom
       data-bank-anchor
       onClick={onClose}
-      className={`animate-card-in flex w-[62cqw] flex-col items-center gap-[2cqw] rounded-[3cqw] border-[0.8cqw] p-[4cqw] text-center shadow-2xl ${
+      className={`animate-card-in flex w-[62cqw] flex-col items-center gap-[2cqw] rounded-[3cqw] border-[0.8cqw] p-[4cqw] text-center ${
         luck ? 'border-amber-300 bg-amber-100 text-amber-950' : 'border-violet-300 bg-violet-100 text-violet-950'
       }`}
+      style={{
+        backgroundImage: luck
+          ? 'radial-gradient(circle at 50% 0%, #fffbeb 0%, #fde68a 100%)'
+          : 'radial-gradient(circle at 50% 0%, #f5f3ff 0%, #c4b5fd 100%)',
+        boxShadow: '0 3cqw 6cqw -1cqw rgba(0,0,0,.7), inset 0 0 0 0.6cqw rgba(255,255,255,.55)',
+      }}
     >
       <span className="text-[7cqw]">{luck ? '❓' : '⚡'}</span>
       <span className="text-[4.6cqw] font-bold">{luck ? 'Sorte' : 'Revés'}</span>

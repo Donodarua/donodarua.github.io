@@ -13,12 +13,14 @@ interface PlayersBarProps {
   pops: MoneyPop[];
   reactions: Reaction[];
   onPick: (playerId: string) => void;
+  /** One player per line (side column on a computer) instead of a scrolling row. */
+  vertical?: boolean;
 }
 
-export function PlayersBar({ state, myId, looks, pops, reactions, onPick }: PlayersBarProps) {
+export function PlayersBar({ state, myId, looks, pops, reactions, onPick, vertical = false }: PlayersBarProps) {
   const current = state.players[state.currentPlayer]?.id;
   return (
-    <div className="-mx-2 flex gap-2 overflow-x-auto px-2 pt-5 pb-1 sm:-mx-4 sm:px-4">
+    <div className={vertical ? 'flex flex-col gap-2 pt-4' : '-mx-2 flex gap-2 overflow-x-auto px-2 pt-5 pb-1 sm:-mx-4 sm:px-4'}>
       {state.players.map((player) => {
         const look = looks.get(player.id);
         const isCurrent = player.id === current && state.status === 'playing';
@@ -29,9 +31,10 @@ export function PlayersBar({ state, myId, looks, pops, reactions, onPick }: Play
             type="button"
             onClick={() => onPick(player.id)}
             data-player-chip={player.id}
-            className={`relative flex min-w-[7.5rem] shrink-0 items-center gap-2 rounded-xl px-2 py-1.5 text-left ${
-              isCurrent ? 'bg-stone-700 ring-2 ring-amber-400' : 'bg-stone-800'
-            } ${player.bankrupt ? 'opacity-40' : ''}`}
+            className={`relative flex min-w-[7.5rem] shrink-0 items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-transform ${
+              isCurrent ? 'bg-stone-700 shadow-[0_0_18px_-4px_rgba(251,191,36,.7)] ring-2 ring-amber-400' : 'bg-stone-800'
+            } ${isCurrent && !vertical ? '-translate-y-0.5' : ''} ${player.bankrupt ? 'opacity-40 grayscale' : ''}`}
+            style={{ borderLeft: vertical ? `4px solid ${look?.color ?? 'transparent'}` : undefined }}
           >
             <span className="relative">
               {look?.profile ? (
@@ -61,7 +64,7 @@ export function PlayersBar({ state, myId, looks, pops, reactions, onPick }: Play
                 {player.id === myId && <span className="font-normal text-stone-400"> (você)</span>}
               </span>
               <span className="text-xs text-stone-300">
-                {player.bankrupt ? 'faliu' : money(player.cash)}
+                {player.bankrupt ? 'faliu' : <b className="font-semibold text-amber-200 tabular-nums">{money(player.cash)}</b>}
                 {player.inJail && ' · 🔒'}
                 {(look?.substitute || look?.idle) && !player.bankrupt && ' · 🤖 bot'}
                 {look && !look.online && !look.substitute && !player.bankrupt && ' · 📴'}

@@ -1,6 +1,6 @@
 import { CLASSIC_BOARD } from '@dono-da-rua/game-core';
 import { describe, expect, it } from 'vitest';
-import { cellOf, compactMoney, GRID, groupColor, GROUP_COLORS, shortName } from './board-style';
+import { cellOf, compactMoney, GRID, groupColor, GROUP_COLORS, propertyIcon, shortName } from './board-style';
 
 describe('board layout', () => {
   it('places all 40 spaces on distinct border cells', () => {
@@ -21,6 +21,21 @@ describe('board layout', () => {
     expect(cellOf(30)).toEqual({ row: 0, col: 10, side: 'corner' });
     expect(CLASSIC_BOARD.spaces[10]?.kind).toBe('jail');
     expect(CLASSIC_BOARD.spaces[30]?.kind).toBe('goToJail');
+  });
+
+  it('has a picture for every street and none for other spaces', () => {
+    const icons = new Set<string>();
+    for (const space of CLASSIC_BOARD.spaces) {
+      const icon = propertyIcon(space);
+      if (space.kind === 'property') {
+        expect(icon, space.name).not.toBeNull();
+        icons.add(icon!);
+      } else {
+        expect(icon).toBeNull();
+      }
+    }
+    // Every street gets its own picture.
+    expect(icons.size).toBe(CLASSIC_BOARD.spaces.filter((s) => s.kind === 'property').length);
   });
 
   it('has a color for every property group', () => {
