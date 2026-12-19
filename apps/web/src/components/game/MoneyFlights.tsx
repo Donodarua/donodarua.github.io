@@ -4,8 +4,13 @@ import { money } from '../../game/text';
 import { FLIGHT_MS, type MoneyFlight } from '../../hooks/useAnimatedGame';
 
 function anchor(id: string | null): DOMRect | null {
-  const el = id ? document.querySelector(`[data-player-chip="${CSS.escape(id)}"]`) : document.querySelector('[data-bank-anchor]');
-  return el?.getBoundingClientRect() ?? null;
+  const selector = id ? `[data-player-chip="${CSS.escape(id)}"]` : '[data-bank-anchor]';
+  // The players bar is drawn twice (top row on a phone, side column on a computer): use the one on screen.
+  for (const el of document.querySelectorAll(selector)) {
+    const rect = el.getBoundingClientRect();
+    if (rect.width > 0) return rect;
+  }
+  return null;
 }
 
 function Flight({ flight }: { flight: MoneyFlight }) {

@@ -12,6 +12,14 @@ const UNITS = CORNER * 2 + 9;
 const TEMPLATE = `${CORNER}fr repeat(9, 1fr) ${CORNER}fr`;
 /** How much taller than wide the board may get on a phone. */
 const MAX_STRETCH = 1.6;
+/** Green felt under the spaces, lighter in the middle like a lamp over the table. */
+const FELT = 'radial-gradient(ellipse at 50% 45%, #1a6a56 0%, #11473b 55%, #0b2f28 100%)';
+const ZOOM_BUTTON = 'h-9 rounded-xl bg-stone-950/60 ring-1 ring-white/15 backdrop-blur-sm';
+/** Paper of the spaces: warm cream with a light fold at the bottom; corners a little golden. */
+const PAPER = 'linear-gradient(180deg, #fffaf0 0%, #f6eedb 100%)';
+const CORNER_PAPER = 'linear-gradient(145deg, #fff6d6 0%, #f8e3a3 100%)';
+/** Shine laid over a group's color band. */
+const GLOSS = 'linear-gradient(180deg, rgba(255,255,255,.38) 0%, rgba(255,255,255,0) 50%, rgba(0,0,0,.14) 100%)';
 
 /** Left/top edge and size of a grid line, in % of the board (same proportions on both axes). */
 function span(line: number): { start: number; size: number } {
@@ -77,8 +85,13 @@ export function Board({ state, looks, positions, highlight, onSpaceTap, reserve 
     <div ref={outer} className="relative w-full select-none">
       <div
         ref={box}
-        className={`relative w-full overflow-hidden rounded-2xl shadow-2xl shadow-black/50 ${height === null ? 'aspect-square' : ''}`}
-        style={{ touchAction: zoomed ? 'none' : 'pan-y', height: height ?? undefined }}
+        className={`relative w-full overflow-hidden rounded-[1.4rem] ring-1 ring-white/15 ${height === null ? 'aspect-square' : ''}`}
+        style={{
+          touchAction: zoomed ? 'none' : 'pan-y',
+          height: height ?? undefined,
+          boxShadow:
+            '0 0 0 5px #0a2621, 0 0 0 6px rgba(255,255,255,.08), 0 24px 60px -12px rgba(0,0,0,.75), 0 0 80px -20px rgba(124,58,237,.45)',
+        }}
         {...handlers}
       >
         <div
@@ -89,8 +102,8 @@ export function Board({ state, looks, positions, highlight, onSpaceTap, reserve 
           }}
         >
           <div
-            className="grid h-full w-full gap-[0.35cqw] bg-[#0f3b32] p-[0.6cqw]"
-            style={{ gridTemplateColumns: TEMPLATE, gridTemplateRows: TEMPLATE }}
+            className="grid h-full w-full gap-[0.4cqw] p-[0.7cqw]"
+            style={{ gridTemplateColumns: TEMPLATE, gridTemplateRows: TEMPLATE, background: FELT }}
           >
             {state.ruleset.board.spaces.map((space, index) => (
               <SpaceCell
@@ -105,7 +118,11 @@ export function Board({ state, looks, positions, highlight, onSpaceTap, reserve 
             ))}
             <div
               className="relative flex min-h-0 min-w-0 flex-col items-center justify-center overflow-hidden rounded-[1.5cqw] p-[2cqw]"
-              style={{ gridRow: '2 / 11', gridColumn: '2 / 11' }}
+              style={{
+                gridRow: '2 / 11',
+                gridColumn: '2 / 11',
+                boxShadow: 'inset 0 0 0 0.3cqw rgba(0,0,0,.35), inset 0 0.8cqw 2.5cqw rgba(0,0,0,.45)',
+              }}
             >
               <CityScene />
               <div className="relative z-10 flex w-full flex-col items-center">{children}</div>
@@ -116,14 +133,14 @@ export function Board({ state, looks, positions, highlight, onSpaceTap, reserve 
       </div>
       <div className="absolute right-[15%] bottom-[15%] flex gap-1">
         {zoomed && (
-          <button type="button" onClick={reset} className="h-9 rounded-lg bg-stone-950/80 px-2 text-xs" aria-label="Ver tabuleiro inteiro">
+          <button type="button" onClick={reset} className={`${ZOOM_BUTTON} px-2 text-xs`} aria-label="Ver tabuleiro inteiro">
             ⤢
           </button>
         )}
-        <button type="button" onClick={zoomOut} className="h-9 w-9 rounded-lg bg-stone-950/70 text-lg" aria-label="Diminuir zoom">
+        <button type="button" onClick={zoomOut} className={`${ZOOM_BUTTON} w-9 text-lg`} aria-label="Diminuir zoom">
           −
         </button>
-        <button type="button" onClick={zoomIn} className="h-9 w-9 rounded-lg bg-stone-950/70 text-lg" aria-label="Aumentar zoom">
+        <button type="button" onClick={zoomIn} className={`${ZOOM_BUTTON} w-9 text-lg`} aria-label="Aumentar zoom">
           +
         </button>
       </div>
@@ -176,20 +193,22 @@ function SpaceCell({ space, cell, prop, owner, highlight, onTap }: SpaceCellProp
       type="button"
       onClick={onTap}
       aria-label={space.name}
-      className={`font-board relative flex min-h-0 min-w-0 overflow-hidden rounded-[0.8cqw] bg-[#fbf5e6] text-[#2a2118] ${
+      className={`font-board relative flex min-h-0 min-w-0 overflow-hidden rounded-[0.8cqw] text-[#2a2118] ${
         highlight ? 'z-10 ring-[0.7cqw] ring-amber-400' : ''
       } ${prop?.mortgaged ? 'opacity-50 grayscale' : ''}`}
       style={{
         gridRow: cell.row + 1,
         gridColumn: cell.col + 1,
         flexDirection: inner ? FLEX_DIR[inner] : 'column',
+        background: corner ? CORNER_PAPER : PAPER,
+        boxShadow: 'inset 0 -0.35cqw 0 rgba(120,90,40,.16), 0 0.25cqw 0.5cqw rgba(0,0,0,.35)',
       }}
     >
       {space.kind === 'property' && (
         <span
           className="flex shrink-0 items-center justify-center text-[2.2cqw] leading-none font-bold text-white"
           style={{
-            background: groupColor(space.group),
+            background: `${GLOSS}, ${groupColor(space.group)}`,
             [horizontal ? 'width' : 'height']: '24%',
             textShadow: '0 0 2px rgba(0,0,0,.8)',
           }}
@@ -257,19 +276,28 @@ function Pawns({
           return (
             <span
               key={id}
-              className={`absolute z-20 flex h-[5.6cqw] w-[5.6cqw] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[0.5cqw] border-white text-[3cqw] leading-none transition-[left,top] duration-100 ease-out ${
-                id === current ? 'animate-turn-glow z-30' : ''
+              className={`absolute z-20 h-[5.8cqw] w-[5.8cqw] -translate-x-1/2 -translate-y-1/2 transition-[left,top] duration-100 ease-out ${
+                id === current ? 'z-30' : ''
               }`}
-              style={{
-                left: `${left}%`,
-                top: `${top}%`,
-                background: look?.color ?? '#a8a29e',
-                boxShadow: id === current ? undefined : '0 0 0 0.3cqw rgba(0,0,0,.55), 0 0.8cqw 1.2cqw rgba(0,0,0,.5)',
-              }}
+              style={{ left: `${left}%`, top: `${top}%` }}
               title={look?.name}
             >
-              {look?.pawn ?? '●'}
-              {jailed && <span className="absolute -right-[1.2cqw] -bottom-[1.2cqw] text-[2.4cqw]">🔒</span>}
+              {/* The shadow stays on the board while the pawn hops. */}
+              <span className="absolute inset-x-[10%] -bottom-[0.9cqw] h-[1.4cqw] rounded-full bg-black/45 blur-[0.4cqw]" />
+              {/* Remounted on every space it reaches, so the hop replays at each step. */}
+              <span
+                key={index}
+                className={`animate-pawn-hop absolute inset-0 flex items-center justify-center rounded-full border-[0.5cqw] border-white text-[3cqw] leading-none ${
+                  id === current ? 'animate-turn-glow' : ''
+                }`}
+                style={{
+                  background: `radial-gradient(circle at 34% 28%, rgba(255,255,255,.65) 0%, rgba(255,255,255,0) 42%), ${look?.color ?? '#a8a29e'}`,
+                  boxShadow: id === current ? undefined : '0 0 0 0.3cqw rgba(0,0,0,.5), inset 0 -0.6cqw 0.8cqw rgba(0,0,0,.3)',
+                }}
+              >
+                <span className="drop-shadow-[0_0.2cqw_0.1cqw_rgba(0,0,0,.45)]">{look?.pawn ?? '●'}</span>
+              </span>
+              {jailed && <span className="absolute -right-[1.2cqw] -bottom-[1.2cqw] z-10 text-[2.4cqw]">🔒</span>}
             </span>
           );
         }),

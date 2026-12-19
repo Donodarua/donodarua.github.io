@@ -23,12 +23,13 @@ export function BottomSheet({ title, open, onClose, children, footer, backdrop =
   if (!open) return null;
   return (
     <>
-      {backdrop && <div className="fixed inset-0 z-20 bg-black/40" onClick={onClose} aria-hidden />}
+      {backdrop && <div className="fixed inset-0 z-20 bg-black/45 backdrop-blur-[2px]" onClick={onClose} aria-hidden />}
       <section
         role="dialog"
-        className="animate-sheet-up fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-h-[70dvh] max-w-lg flex-col rounded-t-2xl border border-stone-700 bg-stone-900 shadow-2xl"
+        className="animate-sheet-up fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-h-[70dvh] max-w-lg flex-col rounded-t-3xl border border-b-0 border-white/10 bg-stone-900 shadow-[0_-20px_50px_-10px_rgba(0,0,0,.7)]"
       >
-        <header className="flex items-center justify-between gap-2 border-b border-stone-800 px-4 py-2">
+        <span className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-stone-600" aria-hidden />
+        <header className="flex items-center justify-between gap-2 border-b border-white/5 px-4 py-1">
           <h2 className="min-w-0 truncate font-bold">{title}</h2>
           <button type="button" onClick={onClose} className="min-h-11 px-3 text-stone-400" aria-label="Fechar">
             ✕

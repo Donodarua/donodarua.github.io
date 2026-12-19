@@ -425,3 +425,22 @@ Tudo na branch `feat/melhorias` (ainda não enviada ao GitHub nem juntada à `ma
 ### Decisões
 - O anfitrião continua vendo tudo (o motor roda no navegador dele). O arquivo de gravação tem o estado completo, então só o anfitrião o baixa.
 - Nos testes, a semente nova vem do `random` injetado, para os testes continuarem reproduzíveis.
+
+## Sessão 14 — 2026-12-19 — Visual com cara de jogo (branch `feat/melhorias`)
+
+### O que foi feito
+- **Paleta "noite na cidade"** (`index.css`): a escala `stone` do Tailwind foi redefinida para tons violeta-escuros, então todos os painéis e textos apagados combinam com o céu do tabuleiro sem mexer em cada componente. Fundo com brilhos coloridos e pontinhos de luz da cidade.
+- **Botões e painéis com relevo** (`@layer components` em `index.css`): botões dourados brilhantes com borda inferior grossa que afunda ao toque; botões secundários e coloridos com o mesmo bisel; painéis com luz no topo; campos de texto rebaixados. Todo botão afunda 1 px ao ser tocado. Como fica na camada `components`, qualquer utilitário escrito no elemento (ring, sombra) continua valendo.
+- **Tabuleiro** (`Board.tsx`): moldura escura com brilho violeta, feltro verde com luz no meio, casas em papel creme com volume, cantos dourados, faixas de cor com brilho. Peões com reflexo, sombra no chão e um **pulinho a cada casa** (`animate-pawn-hop`, o miolo do peão remonta a cada casa).
+- **Centro do tabuleiro** (`CenterPanel.tsx`): painel de vidro com desfoque, título em Bungee com efeito 3D (`.title-3d`), cartas de Sorte/Revés com degradê e borda interna.
+- **Computador**: os jogadores vão para a coluna da direita (`PlayersBar vertical`), e o tabuleiro ocupa quase a altura toda da tela. `MoneyFlights` agora procura o chip visível, já que a barra de jogadores é desenhada duas vezes.
+- **Tela inicial**: capa com a cidade animada e o título 3D flutuando; "🎲 Criar sala" maior.
+- Barra inferior com vidro e destaque no item ativo; folhas com alça e fundo desfocado.
+- Verificado no navegador em 375×812 e 1280×800 (tela inicial, partida, dados, peão andando). Typecheck, lint, Prettier, 208 + 115 testes, build e o E2E passam.
+
+### Decisões
+- Nada de biblioteca nova nem imagens: tudo em CSS, para manter o PWA leve e offline.
+- O `prefers-reduced-motion` já existente também desliga o pulo dos peões e a capa flutuante.
+
+### Próximo passo
+- Possíveis próximos passos visuais: casas com ícone/ilustração por grupo, construções desenhadas no tabuleiro (casinhas em vez de "2🏠"), confete na vitória e vibração curta ao rolar os dados no celular.
