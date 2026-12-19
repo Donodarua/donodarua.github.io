@@ -456,3 +456,19 @@ Tudo na branch `feat/melhorias` (ainda não enviada ao GitHub nem juntada à `ma
 
 ### Não verificado
 - A vibração (precisa de um celular Android de verdade) e o confete numa partida que termine de fato.
+
+## Sessão 14 (cont.) — 2026-12-19 — Convidados não conseguiam entrar na sala
+
+### Causa
+- Reproduzido no site publicado: na mesma máquina a entrada funciona, então o problema é de rede entre aparelhos diferentes.
+- Os servidores TURN gratuitos que a PeerJS usa por padrão (`eu-0.turn.peerjs.com` e `us-0.turn.peerjs.com`) não existem mais: o DNS não resolve. O broker (`0.peerjs.com`) e o STUN do Google funcionam.
+- Sem TURN, quem está atrás de CGNAT ou de uma rede que bloqueia conexão direta (muito comum no 4G/5G e em provedores no Brasil) fica preso em "Conectando à sala...". Não tem relação com a atualização do visual; foi coincidência de época.
+- Também não funcionam mais sem cadastro: `freeturn.net` (não existe) e as credenciais públicas antigas do `openrelay.metered.ca`.
+
+### O que foi feito
+- `net/ice.ts` (testado): 4 servidores STUN públicos (Google, Cloudflare, Twilio), conferidos hoje, e o TURN vindo das configurações de build `VITE_TURN_URLS`, `VITE_TURN_USERNAME` e `VITE_TURN_CREDENTIAL`. Os TURN mortos da PeerJS saíram. O `peer-transport.ts` passa essa configuração ao PeerJS, e a voz usa o mesmo Peer.
+- `deploy.yml` lê os secrets `TURN_URLS`, `TURN_USERNAME` e `TURN_CREDENTIAL` do repositório. `apps/web/.env.example` documenta isso para testes locais.
+- Sem TURN configurado, a mensagem de demora ao entrar sugere trocar os dados móveis pelo Wi-Fi.
+
+### Pendente (precisa do usuário)
+- Criar uma conta gratuita de TURN sem cartão (recomendado: Open Relay da Metered, 20 GB/mês) e passar URLs, usuário e senha para gravar como secrets do repositório. Depois, publicar de novo (`workflow_dispatch` do Deploy).
